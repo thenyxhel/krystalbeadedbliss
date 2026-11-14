@@ -60,7 +60,7 @@ export default function HomePage() {
       const [{ data: feature, error }, { data: recent }] = await Promise.all([
         supabase
           .from('products')
-          .select('id, slug, name, category, description, price, stock, images, available, featured')
+          .select('id, slug, name, category, description, price, sale_price, stock, images, available, featured')
           .eq('featured', true)
           .eq('available', true)
           .gt('stock', 0)

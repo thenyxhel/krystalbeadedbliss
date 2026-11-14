@@ -230,6 +230,30 @@ const PATHS = {
       <path d="M20.5 12a8.5 8.5 0 0 0-8.5-8.5" {...STROKE} />
     </>
   ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" {...STROKE} />
+      <circle cx="12" cy="12" r="3" {...STROKE} />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" {...STROKE} />
+      <path d="M3.5 10h17M8 3.5v3M16 3.5v3" {...STROKE} />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M3.5 8.5h3l1.5-2.5h8L17.5 8.5h3v10h-17v-10Z" {...STROKE} />
+      <circle cx="12" cy="13" r="3.5" {...STROKE} />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M11 3.5H20.5V13L11.8 21.7a1.8 1.8 0 0 1-2.5 0L2.8 15.2a1.8 1.8 0 0 1 0-2.5L11 3.5Z" {...STROKE} />
+      <circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" />
+    </>
+  ),
 }
 
 export default function Icon({ name, size = 20, title, className = '', ...rest }) {

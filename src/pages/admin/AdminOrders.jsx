@@ -261,6 +261,21 @@ export default function AdminOrders() {
                 {selected.is_gift && (
                   <Detail label="Gift note" value={selected.gift_note || 'No note — send without one'} full />
                 )}
+                {/* Which delivery rule applied, and what was actually taken.
+                    A ₦0 fee means two different things — free in Lagos, or an
+                    order placed before the fee existed and never priced — and
+                    only the second needs chasing, so the two are not allowed
+                    to look the same here. */}
+                <Detail
+                  label="Delivery"
+                  value={
+                    selected.delivery_free
+                      ? 'Free — Lagos'
+                      : selected.delivery_fee > 0
+                        ? `${fmt(selected.delivery_fee)} — outside Lagos, already in the total`
+                        : 'Outside Lagos — never priced, agree the fee with them'
+                  }
+                />
                 {selected.state && <Detail label="State" value={selected.state} />}
                 {selected.address && <Detail label="Address" value={selected.address} full />}
                 {isCustom && !selected.address && (

@@ -203,9 +203,37 @@ export default function TrackOrderPage() {
 
             {incomplete && <CompleteOrderPanel order={order} onDone={() => search(null, true)} />}
 
+            {/* Delivered, and nothing sent back yet. The same ask as the
+                email, for the customer who came here instead of opening it. */}
+            {order.wants_photo && (
+              <div className="well p-5 mt-7">
+                <p className="font-medium">How did it arrive?</p>
+                <p className="text-sm text-ink-2 mt-1 mb-4">
+                  Send us a photo of your piece as it reached you — or just a line to say
+                  it got there safely. Either one helps us keep an eye on our couriers.
+                </p>
+                <Link
+                  to={`/delivered?order=${order.order_number}`}
+                  className="btn btn-primary btn-sm no-underline"
+                >
+                  <Icon name="camera" size={15} />
+                  Confirm your delivery
+                </Link>
+              </div>
+            )}
+
             <dl className="m-0 mt-6 text-sm">
               {[
                 ['Name on the order', order.first_name],
+                // Free in Lagos, a flat fee elsewhere — worth restating here,
+                // because this is the page somebody opens when they are
+                // wondering what they still owe.
+                //
+                // No amount is named deliberately. track_order() does not
+                // return the fee, and orders placed before the fee existed
+                // carry none, so quoting a figure here would be wrong for
+                // them. "In your total" is true of every order either way.
+                ['Delivery', order.delivery_free ? 'Free — Lagos' : 'In your total'],
                 order.total != null ? ['Total', fmt(order.total)] : null,
                 order.estimated_price != null ? ['Estimated price', fmt(order.estimated_price)] : null,
                 ['Placed', formatDate(order.created_at)],

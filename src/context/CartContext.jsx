@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { pricing } from '../lib/utils'
 
 const CartCtx = createContext(null)
 const KEY = 'kbb-cart-v2'
@@ -25,6 +26,13 @@ const sanitise = (raw) => {
       slug: typeof i.slug === 'string' ? i.slug : null,
       name: String(i.name ?? 'Item'),
       price: Number(i.price),
+      // The pre-sale price, when this line is discounted. Snapshot only, like
+      // `price` — the server decides what is actually charged. Dropped unless
+      // it is genuinely higher, so a stale cart cannot invent a saving.
+      fullPrice:
+        Number.isFinite(Number(i.fullPrice)) && Number(i.fullPrice) > Number(i.price)
+          ? Number(i.fullPrice)
+          : null,
       image: typeof i.image === 'string' ? i.image : null,
       category: String(i.category ?? ''),
       stock: Number.isFinite(Number(i.stock)) ? Number(i.stock) : MAX_QTY,
@@ -75,13 +83,16 @@ export function CartProvider({ children }) {
         )
       }
 
+      const { now, was } = pricing(product)
+
       return [
         ...prev,
         {
           id: product.id,
           slug: product.slug ?? null,
           name: product.name,
-          price: Number(product.price),
+          price: now,
+          fullPrice: was,
           image: product.images?.[0] ?? null,
           category: product.category,
           stock: Number(product.stock) || MAX_QTY,
@@ -109,9 +120,17 @@ export function CartProvider({ children }) {
   const value = useMemo(() => {
     const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0)
     const count = items.reduce((sum, i) => sum + i.qty, 0)
+    // Only lines that carry a higher pre-sale price contribute, so this is 0
+    // on a full-price basket rather than a misleading ₦0 saving.
+    const saved = items.reduce(
+      (sum, i) => sum + (i.fullPrice ? (i.fullPrice - i.price) * i.qty : 0),
+      0
+    )
 
     return {
       items,
+      /** Indicative only, like subtotal. The receipt states the real figure. */
+      saved,
       add,
       remove,
       updateQty,

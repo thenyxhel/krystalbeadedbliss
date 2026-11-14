@@ -25,3 +25,7 @@ yarn-error.log*
 
 .vercel
 .env*
+
+# Supabase CLI local state — the linked project ref and version cache.
+# Machine-specific, not repo content.
+supabase/.temp/

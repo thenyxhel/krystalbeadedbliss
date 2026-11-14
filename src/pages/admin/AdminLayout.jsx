@@ -7,7 +7,9 @@ import Icon from '../../components/Icon'
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: 'grid', end: true },
   { to: '/admin/products', label: 'Products', icon: 'package' },
-  { to: '/admin/orders', label: 'Orders', icon: 'truck' },
+  { to: '/admin/orders', label: 'Orders', icon: 'cart' },
+  { to: '/admin/deliveries', label: 'Deliveries', icon: 'truck' },
+  { to: '/admin/sales', label: 'Sales', icon: 'tag' },
   { to: '/admin/reviews', label: 'Reviews', icon: 'star' },
   { to: '/admin/complaints', label: 'Complaints', icon: 'chat' },
   { to: '/admin/custom', label: 'Builder options', icon: 'sliders' },

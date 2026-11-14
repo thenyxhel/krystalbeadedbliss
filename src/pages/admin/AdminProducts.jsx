@@ -11,6 +11,9 @@ const EMPTY = {
   style: 'beaded',
   description: '',
   price: '',
+  // Blank means "not on sale". There is no percentage anywhere in this
+  // system — a sale is a number typed in against one product.
+  salePrice: '',
   stock: '1',
   available: true,
   featured: false,
@@ -70,6 +73,7 @@ export default function AdminProducts() {
     setForm({
       ...product,
       price: String(product.price ?? ''),
+      salePrice: product.sale_price == null ? '' : String(product.sale_price),
       stock: String(product.stock ?? 0),
       description: product.description ?? '',
       style: product.style ?? 'beaded',
@@ -119,18 +123,36 @@ export default function AdminProducts() {
     const price = Number.parseInt(form.price, 10)
     const stock = Number.parseInt(form.stock, 10)
 
+    // Blank is a real answer here: it means "take this off sale".
+    const saleRaw = String(form.salePrice ?? '').trim()
+    const salePrice = saleRaw === '' ? null : Number.parseInt(saleRaw, 10)
+
     if (!form.name.trim()) return toast('A name is required.', 'bad')
     if (!Number.isFinite(price) || price < 0) return toast('Enter a valid price.', 'bad')
     if (!Number.isFinite(stock) || stock < 0) return toast('Enter a valid stock count.', 'bad')
+
+    // Caught here as well as by the CHECK constraint, because a toast that
+    // names the problem beats a Postgres violation message.
+    if (salePrice !== null) {
+      if (!Number.isFinite(salePrice) || salePrice < 0) {
+        return toast('Enter a valid sale price, or leave it blank.', 'bad')
+      }
+      if (salePrice >= price) {
+        return toast('A sale price has to be lower than the normal price.', 'bad')
+      }
+    }
 
     setSaving(true)
 
     const payload = {
       name: form.name.trim(),
       category: form.category,
-      style: form.style,
+      // A piece with no beaded/chains axis still needs a value in the column,
+      // and 'beaded' is the house default. The shop never shows it for these.
+      style: hasStyle(form.category) ? form.style : 'beaded',
       description: form.description.trim() || null,
       price,
+      sale_price: salePrice,
       stock,
       available: form.available,
       featured: form.featured,
@@ -239,7 +261,18 @@ export default function AdminProducts() {
                     {categoryLabel(p.category)}
                     {hasStyle(p.category) && <span className="block meta">{styleLabel(p.style)}</span>}
                   </td>
-                  <td className="px-4 py-3 numeric font-semibold">{fmt(p.price)}</td>
+                  <td className="px-4 py-3 numeric font-semibold">
+                    {p.sale_price != null ? (
+                      <>
+                        <span className="price-was block" style={{ fontSize: '0.75rem' }}>
+                          {fmt(p.price)}
+                        </span>
+                        <span className="price-now">{fmt(p.sale_price)}</span>
+                      </>
+                    ) : (
+                      fmt(p.price)
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <span className={`numeric ${p.stock === 0 ? 'font-semibold' : ''}`} style={{ color: p.stock === 0 ? 'var(--bad)' : p.stock <= 3 ? 'var(--warn)' : 'var(--ink)' }}>
                       {p.stock}
@@ -390,6 +423,52 @@ export default function AdminProducts() {
                 Stock is decremented automatically when an order is placed, and the piece
                 stops being sellable at zero.
               </p>
+
+              {/* ── Sale price ─────────────────────────────────────────────
+                  Its own block rather than a third column beside Price and
+                  Stock, because it is the one field here that changes what a
+                  customer is charged and it should not be a box somebody
+                  tabs through by accident. */}
+              <div
+                className="p-4"
+                style={{
+                  border: `1px solid ${form.salePrice ? 'var(--accent)' : 'var(--line-strong)'}`,
+                  borderRadius: 'var(--r-md)',
+                  background: form.salePrice ? 'var(--accent-wash)' : 'transparent',
+                }}
+              >
+                <label className="label" htmlFor="p-sale-price">
+                  Sale price (₦) — optional
+                </label>
+                <div className="flex gap-2 items-start">
+                  <input
+                    id="p-sale-price"
+                    className="field numeric"
+                    type="number"
+                    min="0"
+                    step="100"
+                    placeholder="Not on sale"
+                    value={form.salePrice}
+                    onChange={(e) => set('salePrice', e.target.value)}
+                  />
+                  {form.salePrice !== '' && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      style={{ flexShrink: 0 }}
+                      onClick={() => set('salePrice', '')}
+                    >
+                      Take off sale
+                    </button>
+                  )}
+                </div>
+
+                <p className="help">
+                  {form.salePrice !== '' && Number(form.salePrice) < Number(form.price)
+                    ? `Shows as ${fmt(Number(form.salePrice))}, with ${fmt(Number(form.price))} struck through beside it. ${fmt(Number(form.price) - Number(form.salePrice))} off.`
+                    : 'Leave blank for no sale. Enter a lower price and the shop shows both — the old one struck through, this one in the sale colour. The normal price is kept, so clearing this box puts it straight back.'}
+                </p>
+              </div>
 
               <div>
                 <label className="label" htmlFor="p-description">

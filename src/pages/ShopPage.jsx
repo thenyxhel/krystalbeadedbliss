@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CONFIG, hasStyle } from '../lib/config'
+import { CONFIG, hasStyle, NO_STYLE_CATEGORIES } from '../lib/config'
 import { useSeo } from '../lib/useSeo'
 import ProductCard from '../components/ProductCard'
 import Icon from '../components/Icon'
@@ -16,7 +16,8 @@ const SORTS = {
   name: { label: 'A–Z', column: 'name', ascending: true },
 }
 
-const COLUMNS = 'id, slug, name, category, style, description, price, stock, images, available, featured'
+const COLUMNS =
+  'id, slug, name, category, style, description, price, sale_price, stock, images, available, featured'
 
 export default function ShopPage() {
   const [params, setParams] = useSearchParams()
@@ -74,7 +75,14 @@ export default function ShopPage() {
         .range(from, from + PAGE_SIZE - 1)
 
       if (category !== 'all') query = query.eq('category', category)
-      if (style !== 'all') query = query.eq('style', style).neq('category', 'watch')
+      // Filtering by beaded/chains must not sweep in the categories that have
+      // no such axis. Every one of them carries 'beaded' in the column as a
+      // placeholder, so without this exclusion a "Beaded" filter would list
+      // watches and earrings as though somebody had described them that way.
+      if (style !== 'all') {
+        query = query.eq('style', style)
+        for (const excluded of NO_STYLE_CATEGORIES) query = query.neq('category', excluded)
+      }
       if (queryParam) {
         const safe = queryParam.replace(/[%,()]/g, ' ').trim()
         if (safe) query = query.or(`name.ilike.%${safe}%,description.ilike.%${safe}%`)

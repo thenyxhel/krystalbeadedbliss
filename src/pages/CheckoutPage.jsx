@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
-import { bankConfigured } from '../lib/config'
+import { CONFIG, bankConfigured, isFreeDeliveryState } from '../lib/config'
+import { useDeliveryFee, deliveryCostFor } from '../lib/useDeliveryFee'
 import { useSeo } from '../lib/useSeo'
 import { fmt, friendlyError, receiptPath } from '../lib/utils'
 import { useToast } from '../components/Toast'
 import Icon from '../components/Icon'
 import { Mark } from '../components/Brand'
 import PaymentPanel from '../components/PaymentPanel'
+import AddressFields from '../components/AddressFields'
 
 const STEPS = ['Your details', 'Payment']
 
@@ -36,7 +38,7 @@ function Field({ id, label, hint, error, showError, children }) {
 }
 
 export default function CheckoutPage() {
-  const { items, subtotal, clear, serverLines } = useCart()
+  const { items, subtotal, saved, clear, serverLines } = useCart()
   const navigate = useNavigate()
   const { toast } = useToast()
 
@@ -74,6 +76,16 @@ export default function CheckoutPage() {
       form.isGift && form.recipientName.trim().length < 2 ? "Please enter the recipient's name." : null,
   }
   const detailsValid = Object.values(errors).every((e) => e === null)
+  const freeDelivery = isFreeDeliveryState(form.state)
+
+  // The fee the server will charge, read from the same row place_order() reads.
+  // Until a state has been typed we show nothing rather than guessing: a blank
+  // field is not Lagos, and quoting a fee before we know where it is going
+  // would be inventing a number.
+  const { fee: deliveryFee } = useDeliveryFee()
+  const stateEntered = form.state.trim().length > 0
+  const deliveryCost = stateEntered ? deliveryCostFor(form.state, deliveryFee) : 0
+  const payable = subtotal + deliveryCost
 
   if (items.length === 0 && !submitting) {
     return (
@@ -268,38 +280,21 @@ export default function CheckoutPage() {
                   </Field>
                 )}
 
-                <Field
-                  id="address"
-                  error={errors.address}
-                  showError={touched.address}
-                  label={form.isGift ? "Recipient's delivery address" : 'Delivery address'}
-                >
-                  <textarea
-                    id="address"
-                    className="field"
-                    rows={2}
-                    style={{ resize: 'vertical' }}
-                    autoComplete="street-address"
-                    placeholder="House number, street, area"
-                    value={form.address}
-                    onChange={(e) => set('address', e.target.value)}
-                    onBlur={() => blur('address')}
-                    aria-invalid={touched.address && !!errors.address}
-                  />
-                </Field>
-
-                <Field id="state" error={errors.state} showError={touched.state} label={form.isGift ? "Recipient's state" : 'State'}>
-                  <input
-                    id="state"
-                    className="field"
-                    autoComplete="address-level1"
-                    placeholder="Lagos"
-                    value={form.state}
-                    onChange={(e) => set('state', e.target.value)}
-                    onBlur={() => blur('state')}
-                    aria-invalid={touched.state && !!errors.state}
-                  />
-                </Field>
+                <AddressFields
+                  idPrefix="checkout"
+                  address={form.address}
+                  state={form.state}
+                  onAddress={(v) => set('address', v)}
+                  onState={(v) => set('state', v)}
+                  onAddressBlur={() => blur('address')}
+                  onStateBlur={() => blur('state')}
+                  addressLabel={form.isGift ? "Recipient's delivery address" : 'Delivery address'}
+                  stateLabel={form.isGift ? "Recipient's state" : 'State'}
+                  addressError={errors.address}
+                  stateError={errors.state}
+                  showAddressError={touched.address}
+                  showStateError={touched.state}
+                />
 
                 {form.isGift && (
                   <Field id="giftNote" label="Note for inside the package (optional)" hint="Written out by hand and tucked in with the gift. Leave blank to send none.">
@@ -353,12 +348,21 @@ export default function CheckoutPage() {
 
               <h2 className="h3 mb-2">Pay by bank transfer</h2>
               <p className="text-sm text-ink-2 mb-6">
-                Send <span className="numeric font-semibold text-ink">{fmt(subtotal)}</span> to the
+                Send <span className="numeric font-semibold text-ink">{fmt(payable)}</span> to the
                 account below, then upload the receipt. Your confirmation is emailed to you
                 straight away, and we message you on WhatsApp once the payment lands.
               </p>
 
-              <PaymentPanel amount={subtotal} receipt={receipt} onReceipt={setReceipt} onError={setError} />
+              {/* The amount above now includes delivery, so this says so
+                  plainly. The previous copy told customers delivery was NOT
+                  included, which is the opposite of true. */}
+              <p className="text-sm mb-6" style={{ color: freeDelivery ? 'var(--ok)' : 'var(--ink-2)' }}>
+                {freeDelivery
+                  ? `${CONFIG.delivery.freeNote} Nothing to add to the transfer.`
+                  : `Includes ${fmt(deliveryCost)} delivery outside Lagos.`}
+              </p>
+
+              <PaymentPanel amount={payable} receipt={receipt} onReceipt={setReceipt} onError={setError} />
 
               {error && (
                 <p className="error-text mt-4 flex items-start gap-2" role="alert">
@@ -407,7 +411,16 @@ export default function CheckoutPage() {
                     <p className="text-sm font-medium truncate">{item.name}</p>
                     <p className="meta numeric">× {item.qty}</p>
                   </div>
-                  <p className="numeric text-sm font-semibold">{fmt(item.price * item.qty)}</p>
+                  <p className="numeric text-sm font-semibold text-right">
+                    {item.fullPrice && (
+                      <span className="price-was block" style={{ fontSize: '0.75rem' }}>
+                        {fmt(item.fullPrice * item.qty)}
+                      </span>
+                    )}
+                    <span className={item.fullPrice ? 'price-now' : undefined}>
+                      {fmt(item.price * item.qty)}
+                    </span>
+                  </p>
                 </li>
               ))}
             </ul>
@@ -418,9 +431,31 @@ export default function CheckoutPage() {
               <span className="text-ink-2">Subtotal</span>
               <span className="numeric font-semibold">{fmt(subtotal)}</span>
             </div>
-            <div className="flex justify-between text-sm py-1">
+
+            {saved > 0 && (
+              <div className="flex justify-between text-sm py-1">
+                <span style={{ color: 'var(--accent)' }}>You saved</span>
+                <span className="numeric font-semibold" style={{ color: 'var(--accent)' }}>
+                  −{fmt(saved)}
+                </span>
+              </div>
+            )}
+
+            {/* Three states, not two. Free in Lagos, a priced fee elsewhere,
+                and -- before a state has been typed -- neither, because we do
+                not yet know which applies and guessing would mean showing a
+                total the customer is not going to be charged. */}
+            <div className="flex justify-between text-sm py-1 gap-4">
               <span className="text-ink-2">Delivery</span>
-              <span className="text-ink-3">Arranged after confirmation</span>
+              {!stateEntered ? (
+                <span className="text-ink-3 text-right">Free in Lagos</span>
+              ) : freeDelivery ? (
+                <span className="font-semibold" style={{ color: 'var(--ok)' }}>
+                  Free
+                </span>
+              ) : (
+                <span className="numeric font-semibold">{fmt(deliveryCost)}</span>
+              )}
             </div>
 
             <hr className="hairline my-4" />
@@ -428,7 +463,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between items-baseline">
               <span className="font-semibold">Total</span>
               <span className="numeric font-display" style={{ fontSize: '1.5rem', fontWeight: 500 }}>
-                {fmt(subtotal)}
+                {fmt(payable)}
               </span>
             </div>
           </div>

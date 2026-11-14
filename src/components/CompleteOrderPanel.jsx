@@ -5,6 +5,7 @@ import { friendlyError, receiptPath } from '../lib/utils'
 import { useToast } from './Toast'
 import Icon from './Icon'
 import PaymentPanel from './PaymentPanel'
+import AddressFields from './AddressFields'
 
 /**
  * Lets someone finish a custom order from the track page — add the delivery
@@ -129,28 +130,15 @@ export default function CompleteOrderPanel({ order, onDone }) {
               </div>
             )}
 
-            <div>
-              <label className="label" htmlFor="co-address">
-                {form.isGift ? "Recipient's delivery address" : 'Delivery address'}
-              </label>
-              <textarea
-                id="co-address"
-                className="field"
-                rows={2}
-                style={{ resize: 'vertical' }}
-                autoComplete="street-address"
-                placeholder="House number, street, area"
-                value={form.address}
-                onChange={(e) => set('address', e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="label" htmlFor="co-state">
-                {form.isGift ? "Recipient's state" : 'State'}
-              </label>
-              <input id="co-state" className="field" autoComplete="address-level1" placeholder="Lagos" value={form.state} onChange={(e) => set('state', e.target.value)} />
-            </div>
+            <AddressFields
+              idPrefix="co"
+              address={form.address}
+              state={form.state}
+              onAddress={(v) => set('address', v)}
+              onState={(v) => set('state', v)}
+              addressLabel={form.isGift ? "Recipient's delivery address" : 'Delivery address'}
+              stateLabel={form.isGift ? "Recipient's state" : 'State'}
+            />
 
             {form.isGift && (
               <div>

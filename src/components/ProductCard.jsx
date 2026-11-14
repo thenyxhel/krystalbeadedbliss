@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
-import { fmt } from '../lib/utils'
+import { fmt, pricing } from '../lib/utils'
 import { categoryLabel, styleLabel, hasStyle } from '../lib/config'
 import Icon from './Icon'
 import { Mark } from './Brand'
@@ -23,6 +23,7 @@ export default function ProductCard({ product, priority = false }) {
   const image = product.images?.[0] ?? null
   const soldOut = !product.available || product.stock <= 0
   const lowStock = !soldOut && product.stock <= 3
+  const { now, was, onSale } = pricing(product)
 
   const handleAdd = () => {
     cart.add(product, 1)
@@ -49,10 +50,15 @@ export default function ProductCard({ product, priority = false }) {
           </span>
         )}
 
-        {(soldOut || product.featured) && (
+        {(soldOut || onSale || product.featured) && (
           <span className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
             {soldOut && <span className="badge badge-muted">Sold out</span>}
-            {!soldOut && product.featured && <span className="badge badge-accent">Featured</span>}
+            {/* Sold out outranks a sale: a reduced price on something nobody
+                can buy is just an annoyance. */}
+            {!soldOut && onSale && <span className="badge badge-accent">On sale</span>}
+            {!soldOut && !onSale && product.featured && (
+              <span className="badge badge-accent">Featured</span>
+            )}
           </span>
         )}
       </Link>
@@ -68,7 +74,11 @@ export default function ProductCard({ product, priority = false }) {
             {product.name}
             {/* Everything a screen reader needs, without cluttering the design. */}
             <span className="sr-only">
-              {soldOut ? ' — sold out' : ` — ${fmt(product.price)}`}
+              {soldOut
+                ? ' — sold out'
+                : onSale
+                  ? ` — on sale, ${fmt(now)}, was ${fmt(was)}`
+                  : ` — ${fmt(now)}`}
             </span>
           </Link>
         </h3>
@@ -81,8 +91,11 @@ export default function ProductCard({ product, priority = false }) {
 
         <div className="mt-auto pt-3 flex items-end justify-between gap-3">
           <div>
-            <p className="numeric font-display text-lg" style={{ color: 'var(--gold)', fontWeight: 500 }}>
-              {fmt(product.price)}
+            <p className="numeric font-display text-lg flex items-baseline gap-2" style={{ fontWeight: 500 }}>
+              <span className={onSale ? 'price-now' : undefined} style={onSale ? undefined : { color: 'var(--gold)' }}>
+                {fmt(now)}
+              </span>
+              {onSale && <span className="price-was" style={{ fontSize: '0.875rem' }}>{fmt(was)}</span>}
             </p>
             {lowStock && (
               <p className="meta mt-0.5" style={{ color: 'var(--warn)' }}>

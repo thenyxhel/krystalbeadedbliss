@@ -25,7 +25,7 @@ const HOOK_SECRET = Deno.env.get('NOTIFY_HOOK_SECRET') ?? ''
 
 // Overridable without a redeploy, but sensible out of the box.
 const FROM = Deno.env.get('RESEND_FROM') ?? 'Krystal Beaded Bliss <support@kbbjewelries.com>'
-const ADMIN_EMAIL = Deno.env.get('ADMIN_EMAIL') ?? 'thenyxhel@gmail.com'
+const ADMIN_EMAIL = Deno.env.get('ADMIN_EMAIL') ?? 'kbbjewelries@gmail.com'
 // Until a real mailbox exists on the domain, replies need somewhere to land.
 const REPLY_TO = Deno.env.get('REPLY_TO') ?? ADMIN_EMAIL
 const SITE = Deno.env.get('SITE_URL') ?? 'https://kbbjewelries.com'
@@ -93,23 +93,58 @@ const table = (rows: string) =>
 const callout = (text: string) =>
   `<div style="margin:18px 0;padding:14px 16px;background:#faf7f4;border-left:3px solid ${BRAND};border-radius:0 8px 8px 0;font-size:14px;line-height:1.6;">${text}</div>`
 
+/**
+ * A real button, built as a table so Outlook renders it.
+ *
+ * Mail clients that strip background colours still leave readable link text,
+ * which is why the label is inside the <a> rather than painted on with CSS.
+ */
+const button = (href: string, label: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0;">
+     <tr><td style="background:${BRAND};border-radius:10px;">
+       <a href="${href}" style="display:inline-block;padding:13px 24px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">${label}</a>
+     </td></tr>
+   </table>`
+
 // ── Line items ─────────────────────────────────────────────────────────────
 
-type Line = { name?: string; price?: number; quantity?: number }
+type Line = { name?: string; price?: number; full_price?: number | null; quantity?: number }
 
-const itemsTable = (items: Line[], subtotal: unknown, delivery: unknown, total: unknown) => {
+const itemsTable = (
+  items: Line[],
+  subtotal: unknown,
+  delivery: unknown,
+  total: unknown,
+  freeDelivery = false,
+) => {
   const lines = items
-    .map(
-      (i) => `<tr>
+    .map((i) => {
+      // place_order() sets full_price only on lines that were actually
+      // discounted, so a full-price order carries no misleading "was".
+      const wasPer = Number(i.full_price)
+      const discounted = Number.isFinite(wasPer) && wasPer > Number(i.price)
+      const was = discounted
+        ? `<span style="color:#8b7d72;text-decoration:line-through;font-size:13px;">${naira(wasPer * Number(i.quantity))}</span><br>`
+        : ''
+
+      return `<tr>
         <td style="padding:10px 0;border-bottom:1px solid #f2ebe4;font-size:14px;">
           ${esc(i.name)}<span style="color:#8b7d72;"> × ${esc(i.quantity)}</span>
+          ${discounted ? `<br><span style="font-size:12px;color:${BRAND};font-weight:600;">Sale price</span>` : ''}
         </td>
         <td style="padding:10px 0;border-bottom:1px solid #f2ebe4;font-size:14px;text-align:right;white-space:nowrap;">
-          ${naira(Number(i.price) * Number(i.quantity))}
+          ${was}${naira(Number(i.price) * Number(i.quantity))}
         </td>
-      </tr>`,
-    )
+      </tr>`
+    })
     .join('')
+
+  // What the customer saved, stated once at the bottom rather than per line.
+  const saved = items.reduce((sum, i) => {
+    const wasPer = Number(i.full_price)
+    if (!Number.isFinite(wasPer) || wasPer <= Number(i.price)) return sum
+    return sum + (wasPer - Number(i.price)) * Number(i.quantity)
+  }, 0)
 
   const totalRow = (label: string, value: string, bold = false) =>
     `<tr>
@@ -117,10 +152,21 @@ const itemsTable = (items: Line[], subtotal: unknown, delivery: unknown, total: 
        <td style="padding:${bold ? '12' : '6'}px 0 0;font-size:${bold ? '16' : '14'}px;text-align:right;white-space:nowrap;${bold ? `font-weight:700;color:${BRAND};` : 'color:#8b7d72;'}">${value}</td>
      </tr>`
 
+  // "Free" and "not priced yet" are both ₦0 on the row, and telling a
+  // customer outside Lagos that delivery is free would be a promise we have
+  // not made. delivery_free is what distinguishes them.
+  const deliveryLabel =
+    Number(delivery) > 0
+      ? naira(delivery)
+      : freeDelivery
+        ? 'Free — Lagos'
+        : 'We’ll confirm this with you'
+
   return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:6px 0 18px;">
     ${lines}
     ${totalRow('Subtotal', naira(subtotal))}
-    ${totalRow('Delivery', Number(delivery) === 0 ? 'Free' : naira(delivery))}
+    ${saved > 0 ? totalRow('You saved', `&minus;${naira(saved)}`) : ''}
+    ${totalRow('Delivery', deliveryLabel)}
     ${totalRow('Total', naira(total), true)}
   </table>`
 }
@@ -151,9 +197,24 @@ function buildOrderMails(r: Record<string, any>, custom: boolean): Mail[] {
         row('Order number', `<strong>${num}</strong>`) +
           row('Piece', esc(r.piece_type)) +
           configRows(r.configuration ?? {}) +
+          // estimated_price is the all-in figure, delivery included, so the
+          // delivery line is shown beside it rather than left implied. A
+          // total that silently grew by 2,000 reads as the piece costing
+          // more than the builder quoted.
+          (Number(r.delivery_fee) > 0
+            ? row('Delivery', naira(r.delivery_fee))
+            : r.delivery_free === true
+              ? row('Delivery', 'Free — Lagos')
+              : '') +
           row('Estimate', `<strong style="color:${BRAND};">${naira(r.estimated_price)}</strong>`),
       )
-    : itemsTable(Array.isArray(r.items) ? r.items : [], r.subtotal, r.delivery_fee, r.total)
+    : itemsTable(
+        Array.isArray(r.items) ? r.items : [],
+        r.subtotal,
+        r.delivery_fee,
+        r.total,
+        r.delivery_free === true,
+      )
 
   const giftBlock = isGift
     ? callout(
@@ -239,10 +300,14 @@ function buildOrderMails(r: Record<string, any>, custom: boolean): Mail[] {
 //     parcel lands writes to the complaint form instead; these mails are
 //     cheaper than the complaint they prevent.
 //
-//     'confirmed', 'shipped' and 'cancelled' are worth an email. 'processing'
-//     says nothing the customer can act on, and 'delivered' arrives after they
-//     already have the box in their hands. The trigger filters too, but this
-//     returns [] for anything else so neither side has to be trusted alone.
+//     'confirmed', 'shipped', 'delivered' and 'cancelled' are worth an email.
+//     'processing' says nothing the customer can act on. 'delivered' earns one
+//     because it is the only mail that asks for something back — a photo of
+//     the piece as it arrived — and that ask only works in the moment the
+//     parcel lands.
+//
+//     The trigger filters too, but this returns [] for anything else so
+//     neither side has to be trusted alone.
 function buildStatusMails(r: Record<string, any>, custom: boolean): Mail[] {
   const num = esc(r.order_number)
   const status = String(r.status ?? '')
@@ -273,6 +338,26 @@ function buildStatusMails(r: Record<string, any>, custom: boolean): Mail[] {
           ? `<p style="margin:0 0 16px;color:#5c514a;">It&rsquo;s heading to <strong>${esc(r.recipient_name)}</strong>, with your note inside.</p>`
           : ''
       }`
+  } else if (status === 'delivered') {
+    // The one mail that asks for something back.
+    //
+    // It is sent the moment the order is marked delivered because that is the
+    // only moment someone is holding the piece, pleased with it, and willing
+    // to photograph it. A week later nobody replies. The ask is deliberately
+    // soft — "if you can" — and the page accepts a one-line note instead of a
+    // photo, because a customer who cannot work a camera upload should still
+    // be able to say it arrived safely.
+    title = 'Delivered — how does it look?'
+    subject = `Order ${num} delivered — send us a photo?`
+    body = `<p style="margin:0 0 16px;color:#5c514a;">
+        ${what.charAt(0).toUpperCase() + what.slice(1)} has been delivered. We hope it is
+        everything you wanted.
+      </p>
+      <p style="margin:0 0 4px;color:#5c514a;">
+        If you can spare a moment, would you send us a photo of it as it arrived? It
+        confirms the parcel reached you safely, and it is how we spot a problem with a
+        courier before it happens to somebody else.
+      </p>`
   } else if (status === 'cancelled') {
     title = 'Your order has been cancelled'
     subject = `Order ${num} has been cancelled`
@@ -281,7 +366,7 @@ function buildStatusMails(r: Record<string, any>, custom: boolean): Mail[] {
       </p>
       ${
         r.cancellation_reason
-          ? callout(`<strong>Why</strong><br>${esc(r.cancellation_reason).replace(/\n/g, '<br>')}`)
+          ? callout(`<strong>Reason</strong><br>${esc(r.cancellation_reason).replace(/\n/g, '<br>')}`)
           : ''
       }
       <p style="margin:16px 0 0;color:#5c514a;">
@@ -292,18 +377,34 @@ function buildStatusMails(r: Record<string, any>, custom: boolean): Mail[] {
     return []
   }
 
-  // Nothing to track once an order is cancelled, and the apology above
-  // already closes the mail — pointing them at a tracking page would be
-  // both useless and a little cold.
-  const tail =
-    status === 'cancelled'
-      ? ''
-      : `${callout(
-          `Track it any time at <a href="${SITE}/track" style="color:${BRAND};">kbbjewelries.com/track</a> with order number <strong>${num}</strong>.`,
-        )}
-         <p style="margin:18px 0 0;color:#5c514a;">
-           Anything not right? Just reply to this email.
-         </p>`
+  // Three different endings, because three different things are wanted next.
+  //
+  //  cancelled — nothing. The apology above closes the mail; pointing someone
+  //              at a tracking page for an order that no longer exists would
+  //              be useless and a little cold.
+  //  delivered — the photo ask, as a button rather than a buried link. The
+  //              order number is carried in the URL so nobody has to type it.
+  //  otherwise — where to watch it.
+  let tail: string
+  if (status === 'cancelled') {
+    tail = ''
+  } else if (status === 'delivered') {
+    tail = `${button(`${SITE}/delivered?order=${encodeURIComponent(String(r.order_number ?? ''))}`, 'Send a photo')}
+      <p style="margin:0 0 0;font-size:13px;color:#8b7d72;">
+        No camera to hand? The same page takes a one-line note instead, and either is
+        a perfectly good confirmation.
+      </p>
+      <p style="margin:18px 0 0;color:#5c514a;">
+        If anything is wrong with it, reply to this email and we will put it right.
+      </p>`
+  } else {
+    tail = `${callout(
+      `Track it any time at <a href="${SITE}/track" style="color:${BRAND};">kbbjewelries.com/track</a> with order number <strong>${num}</strong>.`,
+    )}
+      <p style="margin:18px 0 0;color:#5c514a;">
+        Anything not right? Just reply to this email.
+      </p>`
+  }
 
   const html = shell(
     title,
@@ -371,6 +472,57 @@ function buildCompletionMails(r: Record<string, any>, old: Record<string, any>):
   return [
     { to: r.email, replyTo: REPLY_TO, subject: `We have your ${added} — order ${num}`, html: customerHtml },
     { to: ADMIN_EMAIL, replyTo: r.email, subject: `[KBB] Order ${num} updated — ${added}`, html: adminHtml },
+  ]
+}
+
+// 7 ─ Proof of delivery came back. Mostly an alert: the photo lands in a
+//     private bucket that nobody has any reason to go and look in, so without
+//     this the one piece of evidence that a parcel arrived would sit unseen.
+//     The customer gets a short thank-you, because a form that swallows your
+//     photo in silence feels broken.
+function buildDeliveryConfirmMails(r: Record<string, any>, custom: boolean): Mail[] {
+  const num = esc(r.order_number)
+  const hasPhoto = Boolean(r.delivery_photo_path)
+
+  const customerHtml = shell(
+    'Thank you',
+    `<p style="margin:0 0 6px;">Hi ${esc(r.customer_name)},</p>
+     <p style="margin:0 0 16px;color:#5c514a;">
+       Got it — thank you for confirming that order <strong>${num}</strong> reached you${
+         hasPhoto ? ', and for the photo' : ''
+       }. It genuinely helps.
+     </p>
+     ${
+       r.delivery_note
+         ? callout(`<strong>What you told us</strong><br><em style="color:#5c514a;">&ldquo;${esc(r.delivery_note)}&rdquo;</em>`)
+         : ''
+     }
+     <p style="margin:16px 0 0;color:#5c514a;">
+       If anything about the piece is not right, reply to this email and we will sort it out.
+     </p>`,
+  )
+
+  const adminHtml = shell(
+    `Delivery confirmed &mdash; ${num}`,
+    `${table(
+      row('Order number', `<strong>${num}</strong>`) +
+        row('Type', custom ? 'Custom request' : 'Shop order') +
+        row('Customer', esc(r.customer_name)) +
+        row('Phone', `<a href="tel:${esc(r.phone)}" style="color:${BRAND};">${esc(r.phone)}</a>`) +
+        row('Photo', hasPhoto ? 'Attached &mdash; open it in the panel' : 'None sent') +
+        (r.delivery_note ? row('Note', `<em>&ldquo;${esc(r.delivery_note)}&rdquo;</em>`) : ''),
+    )}
+     ${callout(
+       `See it in <a href="${SITE}/admin/deliveries" style="color:${BRAND};">Deliveries</a>.` +
+         (hasPhoto
+           ? ' The photo is in a private bucket, so the panel is the only way to view it.'
+           : ''),
+     )}`,
+  )
+
+  return [
+    { to: r.email, replyTo: REPLY_TO, subject: `Thank you — order ${num}`, html: customerHtml },
+    { to: ADMIN_EMAIL, replyTo: r.email, subject: `[KBB] Delivery confirmed · ${num}`, html: adminHtml },
   ]
 }
 
@@ -537,21 +689,45 @@ Deno.serve(async (req) => {
   const { table: tbl, type, record, old_record: oldRecord } = payload
   if (!record) return new Response('No record', { status: 400 })
 
+  /**
+   * Did this UPDATE bring proof of delivery back from the customer?
+   *
+   * Both triggers on these tables are AFTER UPDATE, so the only way to tell
+   * "the admin moved the status" from "the customer sent a photo" is to
+   * compare against the old row. Checking the null -> value transition rather
+   * than just `is not null` is what stops a later edit to the same row
+   * re-sending the same alert.
+   */
+  const confirmedDelivery = Boolean(
+    type === 'UPDATE' &&
+      oldRecord &&
+      oldRecord.delivery_confirmed_at == null &&
+      record.delivery_confirmed_at != null,
+  )
+
   let mails: Mail[]
   switch (tbl) {
-    // INSERT is the receipt; UPDATE is a status change.
+    // INSERT is the receipt; UPDATE is a status change or a delivery photo.
     case 'orders':
-      mails = type === 'UPDATE' ? buildStatusMails(record, false) : buildOrderMails(record, false)
+      mails =
+        type !== 'UPDATE'
+          ? buildOrderMails(record, false)
+          : confirmedDelivery
+            ? buildDeliveryConfirmMails(record, false)
+            : buildStatusMails(record, false)
       break
     case 'custom_orders':
-      // An UPDATE is either the admin moving the status, or the customer
-      // filling in their details. A status change wins if both somehow occur.
+      // An UPDATE is the admin moving the status, the customer filling in
+      // their details, or the customer confirming delivery. Checked in that
+      // order of specificity, so an ambiguous update cannot send two mails.
       mails =
         type !== 'UPDATE'
           ? buildOrderMails(record, true)
-          : oldRecord && oldRecord.status === record.status
-            ? buildCompletionMails(record, oldRecord)
-            : buildStatusMails(record, true)
+          : confirmedDelivery
+            ? buildDeliveryConfirmMails(record, true)
+            : oldRecord && oldRecord.status === record.status
+              ? buildCompletionMails(record, oldRecord)
+              : buildStatusMails(record, true)
       break
     case 'complaints':
       // INSERT is the acknowledgement; UPDATE is the admin's actual reply.

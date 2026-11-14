@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../components/Toast'
 import { useSeo } from '../lib/useSeo'
-import { fmt, clamp } from '../lib/utils'
+import { fmt, clamp, pricing } from '../lib/utils'
 import { categoryLabel, CONFIG } from '../lib/config'
 import Icon from '../components/Icon'
 import Rule from '../components/Rule'
@@ -13,7 +13,8 @@ import ProductCard from '../components/ProductCard'
 import { Mark } from '../components/Brand'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const COLUMNS = 'id, slug, name, category, description, price, stock, images, available, featured, created_at'
+const COLUMNS =
+  'id, slug, name, category, style, description, price, sale_price, stock, images, available, featured, created_at'
 
 /** Product structured data — this is what puts a price in a Google result. */
 function StructuredData({ product }) {
@@ -30,7 +31,10 @@ function StructuredData({ product }) {
       offers: {
         '@type': 'Offer',
         priceCurrency: 'NGN',
-        price: product.price,
+        // The price actually payable today. Google treats a mismatch between
+        // this and the page as a reason to drop the rich result, so a sale
+        // price has to be reflected here too.
+        price: pricing(product).now,
         availability:
           product.available && product.stock > 0
             ? 'https://schema.org/InStock'
@@ -157,6 +161,7 @@ export default function ProductPage() {
 
   const images = product.images?.length ? product.images : []
   const soldOut = !product.available || product.stock <= 0
+  const { now, was, onSale, saved } = pricing(product)
   const ceiling = Math.min(20, product.stock)
 
   const addToCart = (thenGoToCart = false) => {
@@ -237,9 +242,25 @@ export default function ProductPage() {
           <p className="eyebrow">{categoryLabel(product.category)}</p>
           <h1 className="h1 mt-2">{product.name}</h1>
 
-          <p className="numeric font-display mt-5" style={{ fontSize: '2rem', color: 'var(--gold)', fontWeight: 500 }}>
-            {fmt(product.price)}
-          </p>
+          <div className="mt-5 flex flex-wrap items-baseline gap-3">
+            <p
+              className={`numeric font-display ${onSale ? 'price-now' : ''}`}
+              style={{ fontSize: '2rem', fontWeight: 500, color: onSale ? undefined : 'var(--gold)' }}
+            >
+              {fmt(now)}
+            </p>
+            {onSale && (
+              <>
+                <p className="price-was numeric" style={{ fontSize: '1.125rem' }}>
+                  {fmt(was)}
+                </p>
+                {/* An amount, not a percentage. "₦1,500 off" is a number
+                    somebody can check against their own arithmetic; "23% off"
+                    is one they have to take on trust. */}
+                <span className="badge badge-accent">{fmt(saved)} off</span>
+              </>
+            )}
+          </div>
 
           {product.description && (
             <p className="text-ink-2 mt-6" style={{ maxWidth: 'var(--measure)' }}>
@@ -311,9 +332,14 @@ export default function ProductPage() {
               <Icon name="package" size={18} className="text-ink-3" />
               Strung by hand after you order — usually ready within a day.
             </li>
+            {/* The free-delivery rule on the page where the buying decision
+                is actually made, rather than discovered at checkout. */}
             <li className="flex gap-3 text-sm text-ink-2">
               <Icon name="truck" size={18} className="text-ink-3" />
-              {CONFIG.delivery.note}
+              <span>
+                <strong style={{ color: 'var(--ok)' }}>{CONFIG.delivery.freeNote}</strong>{' '}
+                {CONFIG.delivery.elsewhere}
+              </span>
             </li>
             <li className="flex gap-3 text-sm text-ink-2">
               <Icon name="chat" size={18} className="text-ink-3" />

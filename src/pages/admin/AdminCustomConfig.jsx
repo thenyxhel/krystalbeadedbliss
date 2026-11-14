@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import { categoryLabel, customCategories } from '../../lib/config'
+import { CONFIG, categoryLabel, customCategories } from '../../lib/config'
 import { fmt, friendlyError } from '../../lib/utils'
 import { useToast } from '../../components/Toast'
 import Icon from '../../components/Icon'
@@ -17,6 +17,9 @@ export default function AdminCustomConfig() {
   const [charmTypes, setCharmTypes] = useState([])
   const [colors, setColors] = useState([])
   const [basePrices, setBasePrices] = useState({})
+  // Kept as a string while being typed, so clearing the box does not snap to
+  // 0 under the cursor. It is parsed on save.
+  const [deliveryFee, setDeliveryFee] = useState('0')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -37,12 +40,21 @@ export default function AdminCustomConfig() {
         setCharmTypes(data.charm_types ?? [])
         setColors(data.colors ?? [])
         setBasePrices(data.base_prices ?? {})
+        setDeliveryFee(String(data.delivery_fee ?? 0))
         setLoading(false)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const save = async () => {
+    // A blank or nonsense fee would otherwise be written as NaN and rejected
+    // by the CHECK constraint with an error nobody can act on.
+    const fee = Number.parseInt(deliveryFee, 10)
+    if (!Number.isFinite(fee) || fee < 0) {
+      toast('Enter a delivery fee of 0 or more.', 'bad')
+      return
+    }
+
     setSaving(true)
     const { error } = await supabase
       .from('custom_config')
@@ -51,6 +63,7 @@ export default function AdminCustomConfig() {
         charm_types: charmTypes.filter((c) => c.name?.trim()),
         colors: colors.filter((c) => c.name?.trim()),
         base_prices: basePrices,
+        delivery_fee: fee,
       })
       .eq('id', id)
     setSaving(false)
@@ -90,6 +103,39 @@ export default function AdminCustomConfig() {
       </header>
 
       <div className="flex flex-col gap-6">
+        {/* ── Delivery ────────────────────────────────────────────────────── */}
+        {/* Not a builder option at all, but it lives in the same row, and this
+            is the only page that edits that row. Flagged clearly so nobody
+            changes it thinking it only touches custom orders. */}
+        <section className="card p-6" style={{ borderColor: 'var(--accent)' }}>
+          <h2 className="h3 mb-1">Delivery fee</h2>
+          <p className="text-sm text-ink-2 mb-5" style={{ maxWidth: '58ch' }}>
+            Charged on <strong>every</strong> order — shop and custom — going anywhere
+            outside {CONFIG.delivery.freeState}. {CONFIG.delivery.freeState} is always
+            free, and that is decided by the delivery address, not by this number. Set it
+            to 0 to make delivery free everywhere.
+          </p>
+          <div style={{ maxWidth: 220 }}>
+            <label className="label" htmlFor="delivery-fee">
+              Outside {CONFIG.delivery.freeState} (₦)
+            </label>
+            <input
+              id="delivery-fee"
+              type="number"
+              min="0"
+              step="100"
+              className="field numeric"
+              value={deliveryFee}
+              onChange={(e) => setDeliveryFee(e.target.value)}
+            />
+            <p className="help mt-1.5">
+              {Number.parseInt(deliveryFee, 10) > 0
+                ? `Adds ${fmt(Number.parseInt(deliveryFee, 10))} to orders outside ${CONFIG.delivery.freeState}.`
+                : 'Delivery is free everywhere while this is 0.'}
+            </p>
+          </div>
+        </section>
+
         {/* ── Base prices ─────────────────────────────────────────────────── */}
         <section className="card p-6">
           <h2 className="h3 mb-1">Starting price</h2>

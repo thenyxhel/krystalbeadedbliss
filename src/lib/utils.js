@@ -7,6 +7,32 @@ export const fmt = (n) => {
 
 export const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
 
+/**
+ * What a product actually costs right now, and what it cost before.
+ *
+ * Sale prices are set by hand on one product at a time — there is no
+ * percentage rule anywhere — so this is the whole of the discount logic on
+ * the client. `was` is null unless the item is genuinely reduced, which is
+ * what stops a "was ₦5,000, now ₦5,000" appearing on a full-price item.
+ *
+ * place_order() applies exactly the same rule in Postgres and is the only one
+ * that counts; this exists so the shop can draw the right number before the
+ * server has been asked.
+ */
+export const pricing = (product) => {
+  const price = Number(product?.price)
+  const sale = Number(product?.sale_price)
+  const onSale = Number.isFinite(sale) && Number.isFinite(price) && sale >= 0 && sale < price
+
+  return {
+    now: onSale ? sale : price,
+    was: onSale ? price : null,
+    onSale,
+    /** Whole naira off. Shown as an amount, never as a percentage. */
+    saved: onSale ? price - sale : 0,
+  }
+}
+
 export const clamp = (s, n = 100) => (s?.length > n ? s.slice(0, n).trimEnd() + '…' : s ?? '')
 
 export const slugify = (s) =>

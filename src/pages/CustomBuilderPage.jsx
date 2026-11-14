@@ -1,26 +1,44 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { CONFIG, bankConfigured, categoryLabel, customCategories } from '../lib/config'
+import {
+  CONFIG,
+  bankConfigured,
+  categoryLabel,
+  customCategories,
+  hasStyle,
+  isFreeDeliveryState,
+} from '../lib/config'
 import { useSeo } from '../lib/useSeo'
 import { fmt, friendlyError, receiptPath } from '../lib/utils'
 import Icon from '../components/Icon'
 import { Mark } from '../components/Brand'
 import PaymentPanel from '../components/PaymentPanel'
+import AddressFields from '../components/AddressFields'
 
 /**
  * The steps are computed, not fixed.
  *
  * A chains-only keychain has no bead type and no bead colour to choose, so
  * asking would be nonsense. When the style is 'chains' those two steps drop
- * out entirely and the progress bar shortens to match. place_custom_order()
- * applies the same rule server-side, so the two can never disagree.
+ * out entirely and the progress bar shortens to match.
+ *
+ * Earrings skip the style question altogether — see hasStyle() in config.js.
+ * "Beaded, chains, or both?" is not a distinction anyone draws about a pair
+ * of earrings, and the bead and charm steps already describe them fully. They
+ * are treated as beaded, which is what the bead steps then ask about.
+ *
+ * place_custom_order() applies the same rules server-side, so the browser and
+ * the database can never disagree about which answers an order needs.
  */
-const stepsFor = (style) => {
-  const beads = style === 'beaded' || style === 'both'
+const stepsFor = (pieceType, style) => {
+  const styled = hasStyle(pieceType)
+  const effective = styled ? style : 'beaded'
+  const beads = effective === 'beaded' || effective === 'both'
+
   return [
     { key: 'piece', label: 'Piece', title: 'What are we making?' },
-    { key: 'style', label: 'Style', title: 'Beaded, chains, or both?' },
+    ...(styled ? [{ key: 'style', label: 'Style', title: 'Beaded, chains, or both?' }] : []),
     ...(beads
       ? [
           { key: 'beads', label: 'Beads', title: 'Which beads?' },
@@ -67,8 +85,18 @@ export default function CustomBuilderPage() {
     giftNote: '',
   })
 
-  const steps = stepsFor(form.style)
+  const steps = stepsFor(form.pieceType, form.style)
   const step = steps[Math.min(index, steps.length - 1)]
+
+  /**
+   * What is actually sent as the style.
+   *
+   * A piece with no style axis (earrings) never shows the style step, so
+   * form.style stays ''. The server still requires one of beaded/chains/both,
+   * so 'beaded' is supplied on its behalf — which is also what the bead steps
+   * it DOES show have been asking about all along.
+   */
+  const effectiveStyle = hasStyle(form.pieceType) ? form.style : 'beaded'
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
   const toggle = (key, value) =>
@@ -81,7 +109,9 @@ export default function CustomBuilderPage() {
     let cancelled = false
     supabase
       .from('custom_config')
-      .select('bead_types, charm_types, colors, base_prices')
+      // delivery_fee comes from the same row, because place_custom_order()
+      // prices delivery from that row too. One read, one source of truth.
+      .select('bead_types, charm_types, colors, base_prices, delivery_fee')
       .limit(1)
       .maybeSingle()
       .then(({ data, error: err }) => {
@@ -99,8 +129,11 @@ export default function CustomBuilderPage() {
     }
   }, [])
 
-  /** Indicative only. place_custom_order() recomputes this from the database. */
-  const estimate = useMemo(() => {
+  /**
+   * What the piece itself costs. Indicative only — place_custom_order()
+   * recomputes every naira of this from the database.
+   */
+  const pieceEstimate = useMemo(() => {
     if (!config || !form.pieceType) return 0
     const base = Number(config.base_prices?.[form.pieceType] ?? 0)
     const beads = form.beadTypes.reduce(
@@ -113,6 +146,20 @@ export default function CustomBuilderPage() {
     )
     return (base + beads + charms) * form.qty
   }, [config, form])
+
+  // Delivery, on the same rule as the shop: free in Lagos, a flat fee
+  // elsewhere, and nothing at all until a state has been entered — the state
+  // is asked for in the details step, so for most of this flow there is
+  // genuinely no answer yet.
+  const stateEntered = form.state.trim().length > 0
+  const freeDelivery = isFreeDeliveryState(form.state)
+  const deliveryCost =
+    !stateEntered || freeDelivery ? 0 : Number(config?.delivery_fee ?? CONFIG.delivery.fallbackFee)
+
+  // The all-in figure, matching what place_custom_order() stores in
+  // estimated_price. This is what the customer is asked to transfer, so it
+  // has to be the total and not the piece alone.
+  const estimate = pieceEstimate + deliveryCost
 
   const canAdvance = {
     piece: () => !!form.pieceType,
@@ -161,7 +208,7 @@ export default function CustomBuilderPage() {
       p_recipient_name: form.isGift ? form.recipientName : null,
       p_gift_note: form.isGift ? form.giftNote || null : null,
       p_piece_type: form.pieceType,
-      p_style: form.style,
+      p_style: effectiveStyle,
       p_bead_types: form.beadTypes,
       p_color: form.color || null,
       p_charms: form.charms,
@@ -502,7 +549,11 @@ export default function CustomBuilderPage() {
               <p className="text-sm text-ink-2">
                 {[
                   categoryLabel(form.pieceType),
-                  CONFIG.styles.find((s) => s.key === form.style)?.label,
+                  // Omitted for pieces with no style axis — "Earrings ·
+                  // Beaded" would be reporting an answer nobody was asked for.
+                  hasStyle(form.pieceType)
+                    ? CONFIG.styles.find((s) => s.key === form.style)?.label
+                    : null,
                   form.beadTypes.join(' + ') || null,
                   form.color || null,
                   form.charms.length ? `${form.charms.length} charm${form.charms.length > 1 ? 's' : ''}` : null,
@@ -518,6 +569,22 @@ export default function CustomBuilderPage() {
               <p className="numeric font-display" style={{ fontSize: '1.875rem', fontWeight: 800, color: 'var(--gold)' }}>
                 {fmt(estimate)}
               </p>
+              {/* Broken out, because a single number that quietly grew by the
+                  delivery fee looks like the piece got more expensive. The
+                  state is known by this step, so there is a real answer. */}
+              {stateEntered && (
+                <p className="help mt-1">
+                  {fmt(pieceEstimate)} for the piece
+                  {freeDelivery ? (
+                    <>
+                      , and <strong style={{ color: 'var(--ok)' }}>free delivery</strong> in{' '}
+                      {CONFIG.delivery.freeState}.
+                    </>
+                  ) : (
+                    <> plus {fmt(deliveryCost)} delivery.</>
+                  )}
+                </p>
+              )}
               <p className="help mt-1">This is what you pay on the last step. If we need to change it, we agree it with you first.</p>
             </div>
 
@@ -571,29 +638,15 @@ export default function CustomBuilderPage() {
                 </div>
               )}
 
-              <div>
-                <label className="label" htmlFor="cb-address">
-                  {form.isGift ? "Recipient's delivery address" : 'Delivery address'}
-                </label>
-                <textarea
-                  id="cb-address"
-                  className="field"
-                  rows={2}
-                  style={{ resize: 'vertical' }}
-                  autoComplete="street-address"
-                  placeholder="House number, street, area"
-                  value={form.address}
-                  onChange={(e) => set('address', e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="label" htmlFor="cb-state">
-                  {form.isGift ? "Recipient's state" : 'State'}
-                </label>
-                <input id="cb-state" className="field" autoComplete="address-level1" placeholder="Lagos" value={form.state} onChange={(e) => set('state', e.target.value)} required />
-              </div>
+              <AddressFields
+                idPrefix="cb"
+                address={form.address}
+                state={form.state}
+                onAddress={(v) => set('address', v)}
+                onState={(v) => set('state', v)}
+                addressLabel={form.isGift ? "Recipient's delivery address" : 'Delivery address'}
+                stateLabel={form.isGift ? "Recipient's state" : 'State'}
+              />
 
               {form.isGift && (
                 <div>
@@ -624,6 +677,11 @@ export default function CustomBuilderPage() {
               Send <span className="numeric font-semibold text-ink">{fmt(estimate)}</span> to the account
               below, then upload the receipt. Your confirmation is emailed to you straight away, and we
               message you on WhatsApp once the payment lands.
+            </p>
+            <p className="text-sm mb-6" style={{ color: freeDelivery ? 'var(--ok)' : 'var(--ink-2)' }}>
+              {freeDelivery
+                ? `${CONFIG.delivery.freeNote} Nothing to add to the transfer.`
+                : `Includes ${fmt(deliveryCost)} delivery outside ${CONFIG.delivery.freeState}.`}
             </p>
             <PaymentPanel amount={estimate} receipt={receipt} onReceipt={setReceipt} onError={setError} />
           </>

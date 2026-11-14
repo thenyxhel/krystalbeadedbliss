@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { ToastProvider } from './components/Toast'
 import { ThemeProvider } from './context/ThemeContext'
 import { CartProvider } from './context/CartContext'
+import { SaleProvider } from './context/SaleContext'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -19,11 +20,16 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
         <ThemeProvider>
-          <CartProvider>
-            <ToastProvider>
-              <App />
-            </ToastProvider>
-          </CartProvider>
+          {/* Inside ThemeProvider: a season layers token overrides on top of
+              whichever theme is in force, so light/dark has to be settled
+              first. */}
+          <SaleProvider>
+            <CartProvider>
+              <ToastProvider>
+                <App />
+              </ToastProvider>
+            </CartProvider>
+          </SaleProvider>
         </ThemeProvider>
       </BrowserRouter>
     </ErrorBoundary>

@@ -7,7 +7,7 @@ import Icon from '../components/Icon'
 import { Mark } from '../components/Brand'
 
 export default function CartPage() {
-  const { items, remove, updateQty, subtotal, count } = useCart()
+  const { items, remove, updateQty, subtotal, saved, count } = useCart()
   const navigate = useNavigate()
 
   useSeo({ title: 'Your cart', noindex: true })
@@ -72,7 +72,11 @@ export default function CartPage() {
                     {item.name}
                   </Link>
                 </h2>
-                <p className="meta numeric mt-1">{fmt(item.price)} each</p>
+                <p className="meta numeric mt-1">
+                  {item.fullPrice && <span className="price-was">{fmt(item.fullPrice)}</span>}{' '}
+                  <span className={item.fullPrice ? 'price-now' : undefined}>{fmt(item.price)}</span>{' '}
+                  each
+                </p>
 
                 <div className="mt-auto pt-3 flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center" style={{ border: '1px solid var(--line-strong)', borderRadius: 'var(--r-md)' }}>
@@ -126,9 +130,22 @@ export default function CartPage() {
               <span className="text-ink-2">Subtotal</span>
               <span className="numeric font-semibold">{fmt(subtotal)}</span>
             </div>
-            <div className="flex justify-between py-2 text-sm">
+            {saved > 0 && (
+              <div className="flex justify-between py-2 text-sm">
+                <span style={{ color: 'var(--accent)' }}>You saved</span>
+                <span className="numeric font-semibold" style={{ color: 'var(--accent)' }}>
+                  −{fmt(saved)}
+                </span>
+              </div>
+            )}
+            {/* The free-delivery rule, said before checkout rather than
+                discovered at it. The state is not known yet, so this is the
+                rule and not a figure. */}
+            <div className="flex justify-between py-2 text-sm gap-4">
               <span className="text-ink-2">Delivery</span>
-              <span className="text-ink-3">Arranged after confirmation</span>
+              <span className="text-right" style={{ color: 'var(--ok)' }}>
+                Free in Lagos
+              </span>
             </div>
 
             <hr className="hairline my-4" />

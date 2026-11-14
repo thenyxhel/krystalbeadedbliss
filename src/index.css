@@ -127,6 +127,358 @@ html.dark {
   color-scheme: dark;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   SALE SEASONS
+
+   A season repaints the shop by redefining the same tokens the light and
+   dark themes redefine. Nothing else changes: every button, badge, chip,
+   price and focus ring already reads these, so a season reaches all of
+   them without a single component importing anything.
+
+   SPECIFICITY, WHICH IS THE WHOLE TRICK
+   ─────────────────────────────────────
+   `html.dark` and `html[data-season="x"]` have identical specificity
+   (0,1,1), so these blocks MUST come after the dark block or dark would
+   win and a season would never show in dark mode. Where a season needs
+   different values per theme it says `html.dark[data-season="x"]`
+   (0,2,1), which beats both.
+
+   The --brand-* tokens are deliberately absent. They are the logo's own
+   colours; the mark does not become a Halloween mark in October.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Valentine's — deep red on blush ───────────────────────────────────── */
+html[data-season="valentines"] {
+  --bg:          #FFFBFC;
+  --bg-sunk:     #FDF2F6;
+  --surface:     #FFFFFF;
+  --surface-2:   #FDEFF3;
+  --ink:         #1C1013;
+  --ink-2:       #5A4049;
+  --ink-3:       #876673;
+  --accent:      #BE123C;
+  --accent-deep: #9F1239;
+  --accent-wash: #FFE4EC;
+  --on-accent:   #FFFFFF;
+  --gold:        #8A5A00;
+  --line:        #F6E0E7;
+  --line-strong: #E2BDC9;
+  --focus:       #BE123C;
+  --band:        #7F1D33;
+  --band-ink:    #FFE4EC;
+  --band-ink-2:  #F0B9C9;
+}
+html.dark[data-season="valentines"] {
+  --bg:          #16070C;
+  --bg-sunk:     #1E0A11;
+  --surface:     #250D16;
+  --surface-2:   #33131E;
+  --ink:         #FFF1F5;
+  --ink-2:       #E9C2CF;
+  --ink-3:       #BF94A3;
+  --accent:      #FF5C85;
+  --accent-deep: #FF90AC;
+  --accent-wash: #33131E;
+  --on-accent:   #16070C;
+  --gold:        #FFC814;
+  --line:        #3B1A26;
+  --line-strong: #562638;
+  --focus:       #FF5C85;
+}
+
+/* ── Easter — lilac, mint, butter ──────────────────────────────────────── */
+html[data-season="easter"] {
+  --bg:          #FFFEFB;
+  --bg-sunk:     #F7F4FD;
+  --surface:     #FFFFFF;
+  --surface-2:   #F3EEFB;
+  --ink:         #171324;
+  --ink-2:       #4F4766;
+  --ink-3:       #7B7291;
+  --accent:      #7C3AED;
+  --accent-deep: #6D28D9;
+  --accent-wash: #F0E8FE;
+  --on-accent:   #FFFFFF;
+  --gold:        #7A5A00;
+  --teal:        #0E7490;
+  --line:        #ECE5F7;
+  --line-strong: #D3C6E8;
+  --focus:       #7C3AED;
+  --band:        #A78BFA;
+  --band-ink:    #241544;
+  --band-ink-2:  #45317A;
+}
+html.dark[data-season="easter"] {
+  --bg:          #120E1C;
+  --bg-sunk:     #171228;
+  --surface:     #1C1629;
+  --surface-2:   #262038;
+  --ink:         #F6F2FF;
+  --ink-2:       #CFC4E4;
+  --ink-3:       #9F93B8;
+  --accent:      #C4B5FD;
+  --accent-deep: #DDD6FE;
+  --accent-wash: #231B38;
+  --on-accent:   #120E1C;
+  --gold:        #FFE08A;
+  --teal:        #67E8F9;
+  --line:        #2C2440;
+  --line-strong: #413657;
+  --focus:       #C4B5FD;
+  --band:        #6D28D9;
+  --band-ink:    #FFFFFF;
+  --band-ink-2:  #DDD6FE;
+}
+
+/* ── Mother's Day — warm rose on cream ─────────────────────────────────── */
+html[data-season="mothersday"] {
+  --bg:          #FFFCF9;
+  --bg-sunk:     #FDF4F1;
+  --surface:     #FFFFFF;
+  --surface-2:   #FBEFF0;
+  --ink:         #1D1416;
+  --ink-2:       #5C464B;
+  --ink-3:       #8A6E74;
+  --accent:      #A8395B;
+  --accent-deep: #8A2C49;
+  --accent-wash: #FCE9EE;
+  --on-accent:   #FFFFFF;
+  --gold:        #8A5A00;
+  --line:        #F5E3E4;
+  --line-strong: #E0C4C7;
+  --focus:       #A8395B;
+  --band:        #8A2C49;
+  --band-ink:    #FFF1F4;
+  --band-ink-2:  #F0C3CF;
+}
+html.dark[data-season="mothersday"] {
+  --bg:          #171014;
+  --bg-sunk:     #1C141A;
+  --surface:     #211720;
+  --surface-2:   #2E2029;
+  --ink:         #FFF3F6;
+  --ink-2:       #E8C9D2;
+  --ink-3:       #B899A4;
+  --accent:      #FF8FA8;
+  --accent-deep: #FFB3C4;
+  --accent-wash: #2E2029;
+  --on-accent:   #171014;
+  --gold:        #FFD08A;
+  --line:        #38262F;
+  --line-strong: #503742;
+  --focus:       #FF8FA8;
+}
+
+/* ── Nigerian Independence — green and white ───────────────────────────── */
+html[data-season="independence"] {
+  --bg:          #FFFFFF;
+  --bg-sunk:     #F3FAF6;
+  --surface:     #FFFFFF;
+  --surface-2:   #EDF7F1;
+  --ink:         #0F1712;
+  --ink-2:       #415247;
+  --ink-3:       #6B7E73;
+  --accent:      #046A38;
+  --accent-deep: #03512B;
+  --accent-wash: #E4F4EB;
+  --on-accent:   #FFFFFF;
+  --gold:        #7A5A00;
+  --teal:        #006B74;
+  --line:        #E0EDE6;
+  --line-strong: #BCD7C7;
+  --focus:       #046A38;
+  --band:        #008751;
+  --band-ink:    #FFFFFF;
+  --band-ink-2:  #C9EBD9;
+}
+html.dark[data-season="independence"] {
+  --bg:          #061108;
+  --bg-sunk:     #081A0D;
+  --surface:     #0C2113;
+  --surface-2:   #122D1B;
+  --ink:         #F0FBF4;
+  --ink-2:       #BBDCC7;
+  --ink-3:       #8AAF99;
+  --accent:      #35D97E;
+  --accent-deep: #6EE7A8;
+  --accent-wash: #0C2113;
+  --on-accent:   #061108;
+  --gold:        #FFC814;
+  --line:        #17381F;
+  --line-strong: #245230;
+  --focus:       #35D97E;
+}
+
+/* ── Halloween — black ground, pumpkin orange ──────────────────────────── */
+html[data-season="halloween"] {
+  --bg:          #FFF8F0;
+  --bg-sunk:     #FDEFE0;
+  --surface:     #FFFFFF;
+  --surface-2:   #FFEEDB;
+  --ink:         #1A1208;
+  --ink-2:       #57472F;
+  --ink-3:       #806A4C;
+  --accent:      #C2410C;
+  --accent-deep: #9A3412;
+  --accent-wash: #FFEDD5;
+  --on-accent:   #FFFFFF;
+  --gold:        #7C4A02;
+  --line:        #F0DCC4;
+  --line-strong: #D8B98E;
+  --focus:       #C2410C;
+  --band:        #120C06;
+  --band-ink:    #FFB347;
+  --band-ink-2:  #D4A978;
+}
+html.dark[data-season="halloween"] {
+  --bg:          #0D0A07;
+  --bg-sunk:     #130E09;
+  --surface:     #1A130C;
+  --surface-2:   #241A10;
+  --ink:         #FFF4E6;
+  --ink-2:       #E0C9AC;
+  --ink-3:       #AD9272;
+  --accent:      #FF8A1F;
+  --accent-deep: #FFA552;
+  --accent-wash: #2A1A08;
+  --on-accent:   #120C06;
+  --gold:        #FFC814;
+  --line:        #33261A;
+  --line-strong: #4D3922;
+  --focus:       #FF8A1F;
+  --band:        #000000;
+  --band-ink:    #FF8A1F;
+  --band-ink-2:  #D4A978;
+}
+
+/* ── Black Friday — near-black, hot white, gold prices ─────────────────── */
+html[data-season="blackfriday"] {
+  --bg:          #FFFFFF;
+  --bg-sunk:     #F7F7F7;
+  --surface:     #FFFFFF;
+  --surface-2:   #F2F2F2;
+  --ink:         #0A0A0A;
+  --ink-2:       #4A4A4A;
+  --ink-3:       #6E6E6E;
+  --accent:      #111111;
+  --accent-deep: #000000;
+  --accent-wash: #EDEDED;
+  --on-accent:   #FFFFFF;
+  --gold:        #8A5A00;
+  --line:        #E2E2E2;
+  --line-strong: #BFBFBF;
+  --focus:       #111111;
+  --band:        #000000;
+  --band-ink:    #FFFFFF;
+  --band-ink-2:  #BDBDBD;
+}
+html.dark[data-season="blackfriday"] {
+  --bg:          #060606;
+  --bg-sunk:     #0C0C0C;
+  --surface:     #121212;
+  --surface-2:   #1C1C1C;
+  --ink:         #FAFAFA;
+  --ink-2:       #C9C9C9;
+  --ink-3:       #8F8F8F;
+  --accent:      #FFFFFF;
+  --accent-deep: #E0E0E0;
+  --accent-wash: #1F1F1F;
+  --on-accent:   #060606;
+  --gold:        #FFC814;
+  --line:        #262626;
+  --line-strong: #3D3D3D;
+  --focus:       #FFFFFF;
+  --band:        #FFC814;
+  --band-ink:    #0A0A0A;
+  --band-ink-2:  #4A3800;
+}
+
+/* ── Christmas — fir green, berry red, warm gold ───────────────────────── */
+html[data-season="christmas"] {
+  --bg:          #FFFCF8;
+  --bg-sunk:     #F5F9F4;
+  --surface:     #FFFFFF;
+  --surface-2:   #F3F7F2;
+  --ink:         #14120F;
+  --ink-2:       #4A514A;
+  --ink-3:       #6B766C;
+  --accent:      #B91C3C;
+  --accent-deep: #911430;
+  --accent-wash: #FDE8EC;
+  --on-accent:   #FFFFFF;
+  --gold:        #8A5A00;
+  --teal:        #0F5132;
+  --line:        #E3EAE3;
+  --line-strong: #C3D2C5;
+  --focus:       #B91C3C;
+  --band:        #0F5132;
+  --band-ink:    #FFFFFF;
+  --band-ink-2:  #C9E4D3;
+}
+html.dark[data-season="christmas"] {
+  --bg:          #0A1410;
+  --bg-sunk:     #0D1B15;
+  --surface:     #10241B;
+  --surface-2:   #16301F;
+  --ink:         #F2FBF5;
+  --ink-2:       #BDD9C6;
+  --ink-3:       #8CAE99;
+  --accent:      #F87171;
+  --accent-deep: #FCA5A5;
+  --accent-wash: #2C1216;
+  --on-accent:   #0A1410;
+  --gold:        #FFC814;
+  --teal:        #5CD98A;
+  --line:        #1E3A2A;
+  --line-strong: #2E5540;
+  --focus:       #F87171;
+  --band:        #0B3B24;
+  --band-ink:    #FFFFFF;
+  --band-ink-2:  #A8D4BB;
+}
+
+/* ── New Year — midnight blue, champagne gold ──────────────────────────── */
+html[data-season="newyear"] {
+  --bg:          #FDFDFF;
+  --bg-sunk:     #F4F6FD;
+  --surface:     #FFFFFF;
+  --surface-2:   #EFF1FA;
+  --ink:         #0F1222;
+  --ink-2:       #454A66;
+  --ink-3:       #6B718D;
+  --accent:      #1E3A8A;
+  --accent-deep: #172B66;
+  --accent-wash: #E6ECFB;
+  --on-accent:   #FFFFFF;
+  --gold:        #8A5A00;
+  --line:        #E1E5F3;
+  --line-strong: #C0C7E0;
+  --focus:       #1E3A8A;
+  --band:        #0B1437;
+  --band-ink:    #F5E6C8;
+  --band-ink-2:  #B9A97F;
+}
+html.dark[data-season="newyear"] {
+  --bg:          #070A1A;
+  --bg-sunk:     #0B0F26;
+  --surface:     #101634;
+  --surface-2:   #171E45;
+  --ink:         #F2F4FF;
+  --ink-2:       #BFC6E8;
+  --ink-3:       #8F99C4;
+  --accent:      #E8C98A;
+  --accent-deep: #F5DCAE;
+  --accent-wash: #241D0E;
+  --on-accent:   #070A1A;
+  --gold:        #FFD98A;
+  --line:        #1E2550;
+  --line-strong: #2E386E;
+  --focus:       #E8C98A;
+  --band:        #0B1437;
+  --band-ink:    #F5E6C8;
+  --band-ink-2:  #B9A97F;
+}
+
 /* ═══ BASE ═══════════════════════════════════════════════════════════════ */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -414,6 +766,43 @@ button { font: inherit; color: inherit; }
   .badge-ok     { background: var(--ok-wash);   color: var(--ok); }
   .badge-warn   { background: var(--warn-wash); color: var(--warn); }
   .badge-bad    { background: var(--bad-wash);  color: var(--bad); }
+
+  /* ═══ SALE ════════════════════════════════════════════════════════════
+     Discounts are set by hand, per product — there is no percentage rule
+     anywhere in the system. So the only thing the CSS has to do is show
+     both numbers honestly: what it was, and what it is now.
+     ═════════════════════════════════════════════════════════════════════ */
+
+  /* The old price. Struck through AND dimmed AND labelled by the markup,
+     because strike-through alone is invisible to a screen reader and to
+     anyone who cannot see thin lines. */
+  .price-was {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+
+  /* The live price during a sale. Accent rather than gold, so a reduced
+     price never looks the same as a full one at a glance. */
+  .price-now { color: var(--accent); font-weight: 700; }
+
+  /* Corner flag on a product card. */
+  .sale-flag {
+    position: absolute;
+    top: 0.625rem;
+    left: 0.625rem;
+    z-index: 2;
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: 0.1875rem 0.4375rem;
+    border-radius: var(--r-sm);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    box-shadow: var(--shadow-sm);
+  }
 
   /* ═══ LAYOUT ══════════════════════════════════════════════════════════ */
 
