@@ -44,6 +44,110 @@ Email.
 
 ---
 
+## Unfinished: WhatsApp notifications
+
+Everything else from the 2026-11 work is live. WhatsApp is built, deployed and
+deliberately dormant — it needs an account on Meta's side that only you can set
+up. Picking this up later costs about half an hour, most of it waiting for Meta
+to approve templates.
+
+**Nothing is broken while this sits unfinished.** `notify_whatsapp()` looks for
+its two Vault secrets and returns silently if either is missing, so orders are
+placed, priced and emailed exactly as they should be. The triggers fire into a
+no-op. You can leave this for a month without consequence.
+
+### What is already done
+
+- `supabase/functions/whatsapp/index.ts` is written and deployed (`ACTIVE`).
+- `notify_whatsapp()` and its four triggers exist on `orders` and
+  `custom_orders` — insert, and every status change.
+- `whatsapp_events` logs every attempt, so a failure leaves a trace in Postgres
+  rather than only in a dashboard nobody opens.
+
+### What is left
+
+**1. Create six message templates** in Meta Business Manager, named exactly:
+
+| Template | Sent when |
+|---|---|
+| `kbb_order_placed` | an order is created |
+| `kbb_order_confirmed` | status → confirmed |
+| `kbb_order_processing` | status → processing |
+| `kbb_order_shipped` | status → shipped |
+| `kbb_order_delivered` | status → delivered |
+| `kbb_order_cancelled` | status → cancelled |
+
+The required `{{1}}` / `{{2}}` / `{{3}}` order for each is in the **WHATSAPP
+SETUP** comment block at the bottom of `supabase/schema.sql`. Get the
+placeholder order wrong and Meta rejects the send with error `132000`, which is
+not obvious from the message text.
+
+Templates are required because these are *business-initiated* messages. Free
+text is only allowed inside the 24-hour window after a customer replies, which
+is never the case for an order receipt.
+
+**2. Set four Edge Function secrets** (Supabase dashboard → Edge Functions →
+Secrets):
+
+| Secret | Value |
+|---|---|
+| `WHATSAPP_TOKEN` | permanent access token from the Meta app |
+| `WHATSAPP_PHONE_ID` | phone number ID, not the phone number itself |
+| `WHATSAPP_HOOK_SECRET` | a long random string you invent |
+| `WHATSAPP_DEFAULT_CC` | optional, defaults to `234` |
+
+**3. Add two Vault secrets** (dashboard → Vault). This is the step that
+actually switches it on:
+
+| Secret | Value |
+|---|---|
+| `whatsapp_function_url` | `https://jdembyalqghvjfuesyla.supabase.co/functions/v1/whatsapp` |
+| `whatsapp_hook_secret` | **the same string** as `WHATSAPP_HOOK_SECRET` above |
+
+> **The one mistake to avoid.** Those two secrets must match byte for byte. The
+> function compares them in constant time and returns `401` on a mismatch —
+> which from the outside is indistinguishable from "WhatsApp isn't working".
+> If messages never arrive and `whatsapp_events` is empty, suspect this first.
+
+### Then check it worked
+
+Change any order's status in the admin panel and look at `whatsapp_events`:
+
+```sql
+select created_at, kind, recipient, ok, error
+  from whatsapp_events
+ order by created_at desc
+ limit 10;
+```
+
+A row with `ok = false` carries Meta's own error text in `error`. No row at all
+means the trigger never reached the function — go back to step 3.
+
+---
+
+## Also outstanding
+
+**Address autocomplete** is optional and may not be switched on. If the address
+fields on the live site are plain text boxes, `VITE_GOOGLE_MAPS_API_KEY` is not
+set in Vercel. Checkout never depends on Google being reachable, so this only
+ever makes typing an address easier.
+
+**Two dead functions** could not be dropped from the agent tooling that applied
+the 2026-11 changes. They are revoked from `anon` and `authenticated`, so
+nothing can reach them from a browser, but they are clutter:
+
+```sql
+drop function place_custom_order(text,text,text,text,text,text[],text,text[],integer,text);
+drop function track_order_superseded_2026_11(text);
+```
+
+The first is a ten-argument `place_custom_order` from an older schema that
+predates `address`, `state` and `delivery_free` — an order placed through it
+would have had nowhere to deliver to. PostgREST picks an overload by which JSON
+keys arrive, which is why it was worth revoking rather than ignoring.
+
+---
+
 ## Setup
 
 ```bash
@@ -62,18 +166,30 @@ npm run dev
 | `VITE_INSTAGRAM_URL` | Optional; the footer link hides itself if unset |
 | `VITE_BANK_NAME` / `_ACCOUNT_NAME` / `_ACCOUNT_NUMBER` | Shown at checkout |
 | `VITE_SWEET_SOIREE_URL` | Sister store link |
+| `VITE_GOOGLE_MAPS_API_KEY` | Optional; address autocomplete. Restrict it to your domains and to the Places API — a browser key is public by definition |
 
 There is deliberately **no** `VITE_ADMIN_EMAIL`. Admin access is a row in a
 database table, not a string the browser can read.
+
+The delivery fee is **not** an environment variable either. It lives in
+`custom_config.delivery_fee`, because `place_order()` reads that row when it
+prices an order — so the figure quoted at checkout and the figure charged
+cannot drift apart. Change it in Admin → Builder options → Delivery fee.
 
 **Vite bakes these into the bundle at build time.** Changing one in Vercel does
 nothing until something rebuilds. Values must not contain trailing newlines.
 
 ### Database
 
-Run `supabase/schema.sql` in the Supabase SQL editor. It is idempotent. The
-block at the top drops superseded functions before redefining them, which is
-what lets a re-run survive a changed signature.
+Run `supabase/schema.sql` in the Supabase SQL editor. It is idempotent and runs
+top to bottom on an empty project. The block at the top drops superseded
+functions before redefining them, which is what lets a re-run survive a changed
+signature.
+
+`supabase/migrations-2026-11.sql` is the same changes expressed as a delta, for
+a database that already has data in it. It has already been applied to the live
+project — it is kept as a record, and for bringing a second environment up to
+the same state. `schema.sql` remains the source of truth for a fresh install.
 
 ### Make yourself an admin
 
@@ -211,8 +327,15 @@ relaxed.
 | `/custom` | Builder; steps are computed from the chosen style |
 | `/cart`, `/checkout`, `/order-confirmation` | Purchase flow |
 | `/track` | Status and a first name only |
+| `/delivered` | Customer sends proof of delivery — a photo, a note, or both |
 | `/complaint` | Report a problem |
 | `/admin/*` | Lazy-loaded, so shoppers never download it |
+
+Admin tabs are Dashboard, Products, Orders, Deliveries, Sales, Reviews,
+Complaints and Builder options. **Deliveries** is where delivery photos are
+viewed — they sit in a private bucket and the panel mints 60-second signed URLs,
+because a photo taken inside somebody's home should not have a guessable URL.
+**Sales** switches a seasonal theme on; it cannot change a single price.
 
 `/admin` is a plain path on purpose. The previous "secret" URL shipped in the
 JavaScript bundle in plain text.
