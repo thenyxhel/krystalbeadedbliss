@@ -1,0 +1,26 @@
+name: flier-images
+on:
+  push:
+    branches: [flier-images]
+    paths: [.github/workflows/flier-images.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download product photos
+        run: |
+          mkdir -p images
+          for f in 1791648630621-3621.jpg 1791648635613-3620.jpg 1791044359646-1723.jpg 1791044366624-1722.jpg 1791044369701-1724.jpg 1794591567911-12927.jpg 1794591573469-12928.jpg 1795542605026-19461.jpg 1791650790027-3624.jpg 1791650795111-3623.jpg 1794588297130-12871.jpg 1794588308940-12872.jpg 1790963877636-1725.jpg 1790963882381-1730.jpg 1791044257773-1710.jpg; do
+            curl -fsSL "https://jdembyalqghvjfuesyla.supabase.co/storage/v1/object/public/product-images/$f" -o "images/$f"
+          done
+          ls -la images
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add images
+          git commit -m "Add product photos for fliers [skip ci]"
+          git push
