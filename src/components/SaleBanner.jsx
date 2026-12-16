@@ -22,20 +22,23 @@ export default function SaleBanner() {
   const headline = sale.headline?.trim() || `${season?.label ?? 'Sale'} at Krystal Beaded Bliss`
   const subhead = sale.subhead?.trim() || null
 
+  // One link, one short paragraph. On a phone the headline, the subhead and
+  // "Shop it" used to stack into four centred lines that pushed the whole
+  // header down; run together they take two.
   return (
     <div className="band no-print">
-      <div className="page flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-2 sm:py-2.5 text-center leading-snug">
-        <p className="text-[0.8125rem] sm:text-sm font-semibold">{headline}</p>
-        {subhead && <p className="band-muted text-[0.8125rem] sm:text-sm">{subhead}</p>}
-        <Link
-          to="/shop"
-          className="text-[0.8125rem] sm:text-sm font-semibold no-underline inline-flex items-center gap-1"
-          style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}
-        >
+      <Link
+        to="/shop"
+        className="page block py-2 sm:py-2.5 text-center no-underline text-[0.8125rem] sm:text-sm leading-snug"
+        style={{ color: 'inherit' }}
+      >
+        <span className="font-semibold">{headline}</span>
+        {subhead && <span className="band-muted"> · {subhead}</span>}{' '}
+        <span className="font-semibold whitespace-nowrap" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>
           Shop it
-          <Icon name="arrowRight" size={14} />
-        </Link>
-      </div>
+          <Icon name="arrowRight" size={14} className="inline-block align-[-2px] ml-1" />
+        </span>
+      </Link>
     </div>
   )
 }

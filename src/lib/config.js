@@ -95,7 +95,11 @@ export const styleLabel = (key) =>
 
 export const whatsappLink = (message) => {
   if (!CONFIG.whatsapp) return null
-  const digits = String(CONFIG.whatsapp).replace(/\D/g, '')
+  let digits = String(CONFIG.whatsapp).replace(/\D/g, '')
+  // wa.me only understands the international form. A Nigerian number typed
+  // the local way (0916 644 1973) opened WhatsApp's "invalid number" screen,
+  // so the leading 0 becomes 234.
+  if (digits.length === 11 && digits.startsWith('0')) digits = `234${digits.slice(1)}`
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
 
