@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import {
@@ -63,6 +63,18 @@ export default function CustomBuilderPage() {
   const [config, setConfig] = useState(null)
   const [state, setState] = useState('loading')
   const [index, setIndex] = useState(0)
+
+  // Each step starts at the top. "Next" sits under a long list of beads or
+  // charms, and the next step used to open with the page still scrolled
+  // down past its heading.
+  const progressRef = useRef(null)
+  const shown = useRef(index)
+  useEffect(() => {
+    if (shown.current === index) return
+    shown.current = index
+    progressRef.current?.scrollIntoView({ block: 'start' })
+  }, [index])
+
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState(null)
@@ -274,7 +286,11 @@ export default function CustomBuilderPage() {
         </p>
       </header>
 
-      <ol className="flex items-center gap-1.5 mb-8 list-none p-0 m-0">
+      <ol
+        ref={progressRef}
+        className="flex items-center gap-1.5 mb-8 list-none p-0 m-0"
+        style={{ scrollMarginTop: 88 }}
+      >
         {steps.map((s, i) => (
           <li key={s.key} className="flex-1 flex flex-col gap-2">
             <span

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { supabase } from '../lib/supabase'
@@ -45,6 +45,19 @@ export default function CheckoutPage() {
   useSeo({ title: 'Checkout', noindex: true })
 
   const [step, setStep] = useState(0)
+
+  // Moving between steps brings the progress row back into view. On a phone
+  // you press "Continue" at the bottom of a long form, and the payment step
+  // used to open with you still scrolled to the bottom, looking at the
+  // order summary instead of the bank details.
+  const progressRef = useRef(null)
+  const shown = useRef(step)
+  useEffect(() => {
+    if (shown.current === step) return
+    shown.current = step
+    progressRef.current?.scrollIntoView({ block: 'start' })
+  }, [step])
+
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [receipt, setReceipt] = useState(null)
@@ -164,7 +177,11 @@ export default function CheckoutPage() {
       </header>
 
       {/* Progress — two steps, stated plainly. */}
-      <ol className="flex items-center gap-3 mb-10 list-none p-0 m-0">
+      <ol
+        ref={progressRef}
+        className="flex flex-wrap items-center gap-3 mb-10 list-none p-0 m-0"
+        style={{ scrollMarginTop: 88 }}
+      >
         {STEPS.map((label, i) => (
           <li key={label} className="flex items-center gap-3">
             <span
