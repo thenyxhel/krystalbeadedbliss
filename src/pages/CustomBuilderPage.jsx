@@ -628,7 +628,7 @@ export default function CustomBuilderPage() {
                 </label>
                 <input id="cb-name" className="field" autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} required />
               </div>
-              <div className="grid sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label className="label" htmlFor="cb-email">
                     Email

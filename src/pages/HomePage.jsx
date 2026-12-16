@@ -110,7 +110,7 @@ export default function HomePage() {
           hero centred a logo badge over a blurred purple gradient and showed
           no product at all above the fold. */}
       <section className="page" style={{ paddingTop: 'clamp(2.5rem, 6vw, 5rem)', paddingBottom: 'clamp(3rem, 7vw, 6rem)' }}>
-        <div className="grid lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           <div className="lg:col-span-6 animate-rise">
             <p className="eyebrow mb-5">{CONFIG.city}</p>
 
@@ -317,7 +317,7 @@ export default function HomePage() {
       <section className="page pb-16">
         <Rule className="mb-14" />
         <Section>
-          <div className="grid sm:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-10">
             {STEPS.map((s, i) => (
               <div key={s.title}>
                 <span className="numeric eyebrow" style={{ color: 'var(--accent)' }}>

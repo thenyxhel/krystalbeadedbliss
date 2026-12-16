@@ -158,7 +158,7 @@ export default function ReviewSection({ productId, productName }) {
             one before it goes up.
           </p>
 
-          <div className="grid sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="label" htmlFor="review-name">
                 Your name

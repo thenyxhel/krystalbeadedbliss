@@ -120,7 +120,7 @@ export default function ProductPage() {
   if (state === 'loading') {
     return (
       <div className="page py-10">
-        <div className="grid md:grid-cols-2 gap-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           <div className="skeleton" style={{ aspectRatio: '4 / 5' }} />
           <div className="flex flex-col gap-4 pt-4">
             <div className="skeleton" style={{ height: 14, width: '25%' }} />
@@ -196,7 +196,7 @@ export default function ProductPage() {
         </ol>
       </nav>
 
-      <div className="grid md:grid-cols-2 gap-10 lg:gap-16">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 lg:gap-16">
         {/* ── Gallery ─────────────────────────────────────────────────────── */}
         <div>
           <div className="frame">

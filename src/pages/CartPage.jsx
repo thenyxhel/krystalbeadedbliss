@@ -39,7 +39,7 @@ export default function CartPage() {
         </h1>
       </header>
 
-      <div className="grid lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <ul className="lg:col-span-7 list-none p-0 m-0 flex flex-col">
           {items.map((item, index) => (
             <li

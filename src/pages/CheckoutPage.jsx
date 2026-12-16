@@ -205,7 +205,7 @@ export default function CheckoutPage() {
         ))}
       </ol>
 
-      <div className="grid lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-7">
           {step === 0 && (
             <div className="card p-6 sm:p-7 animate-fade">
@@ -247,7 +247,7 @@ export default function CheckoutPage() {
                   />
                 </Field>
 
-                <div className="grid sm:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <Field
                     id="email"
                     error={errors.email}
