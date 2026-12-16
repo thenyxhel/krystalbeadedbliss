@@ -139,7 +139,7 @@ export default function AddressFields({
   }
 
   const free = isFreeDeliveryState(state)
-  const { fee: deliveryFee } = useDeliveryFee()
+  const { fee: deliveryFee, loaded: feeLoaded } = useDeliveryFee()
 
   return (
     <>
@@ -266,9 +266,13 @@ export default function AddressFields({
           // the order summary — this is the moment it changes what someone
           // types.
           <p className="help" style={free ? { color: 'var(--ok)' } : undefined}>
+            {/* Until the real fee has been read, name no figure: on a slow phone
+                connection the fallback used to show first and then change. */}
             {free
               ? CONFIG.delivery.freeNote
-              : `Delivery outside ${CONFIG.delivery.freeState} is ${fmt(deliveryFee)}.`}
+              : feeLoaded
+                ? `Delivery outside ${CONFIG.delivery.freeState} is ${fmt(deliveryFee)}.`
+                : `Delivery outside ${CONFIG.delivery.freeState} is a flat fee.`}
           </p>
         )}
       </div>
