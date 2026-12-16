@@ -97,24 +97,32 @@ export default function Navbar() {
 
             <Link
               to="/cart"
-              className="btn btn-ghost btn-sm nav-icon-btn no-underline"
-              style={count > 0 ? { width: 'auto', paddingInline: '0.625rem' } : undefined}
+              className="btn btn-ghost btn-sm nav-icon-btn no-underline relative"
               aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart, empty'}
             >
               <Icon name="cart" size={18} />
               {count > 0 && (
+                // The count sits on the corner of the icon instead of beside it.
+                // Beside it, the button grew wider whenever the cart had
+                // something in it, and on a phone that pushed the sun icon
+                // into the shop name.
                 <span
-                  className="numeric"
+                  className="numeric absolute pointer-events-none"
+                  aria-hidden="true"
                   style={{
+                    top: 3,
+                    right: 1,
                     background: 'var(--accent)',
                     color: '#fff',
                     borderRadius: 99,
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: 700,
-                    lineHeight: 1,
-                    padding: '3px 6px',
-                    minWidth: 18,
+                    lineHeight: '16px',
+                    height: 16,
+                    padding: '0 4px',
+                    minWidth: 16,
                     textAlign: 'center',
+                    boxShadow: '0 0 0 2px var(--bg)',
                   }}
                 >
                   {count}

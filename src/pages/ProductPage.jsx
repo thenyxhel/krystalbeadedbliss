@@ -188,7 +188,9 @@ export default function ProductPage() {
             </Link>
           </li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-ink">
+          {/* One line on phones: the full name is the heading just below, so
+              repeating it here on two lines only pushed the photo down. */}
+          <li aria-current="page" className="text-ink truncate flex-1 min-w-0">
             {product.name}
           </li>
         </ol>
@@ -240,7 +242,9 @@ export default function ProductPage() {
         {/* ── Detail ──────────────────────────────────────────────────────── */}
         <div>
           <p className="eyebrow">{categoryLabel(product.category)}</p>
-          <h1 className="h1 mt-2">{product.name}</h1>
+          <h1 className="h1 mt-2 text-[1.75rem] leading-[1.1] sm:text-[clamp(2rem,4.5vw,3.125rem)] sm:leading-[1.03]">
+            {product.name}
+          </h1>
 
           <div className="mt-5 flex flex-wrap items-baseline gap-3">
             <p
@@ -286,7 +290,7 @@ export default function ProductPage() {
                 <div className="flex items-center" style={{ border: '1px solid var(--line-strong)', borderRadius: 'var(--r-md)' }}>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost w-11 h-11 p-0"
                     style={{ borderRadius: 0 }}
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
                     disabled={qty <= 1}
@@ -299,7 +303,7 @@ export default function ProductPage() {
                   </span>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
+                    className="btn btn-ghost w-11 h-11 p-0"
                     style={{ borderRadius: 0 }}
                     onClick={() => setQty((q) => Math.min(ceiling, q + 1))}
                     disabled={qty >= ceiling}
