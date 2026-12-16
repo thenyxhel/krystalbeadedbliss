@@ -145,7 +145,7 @@ export default function ProductPage() {
             ? 'It may have sold and been retired. The rest of the collection is still open.'
             : 'Something went wrong on our side. Please try again.'}
         </p>
-        <div className="flex gap-2 justify-center mt-7">
+        <div className="flex flex-wrap gap-2 justify-center mt-7">
           <Link to="/shop" className="btn btn-primary no-underline">
             Browse the collection
           </Link>
@@ -355,7 +355,7 @@ export default function ProductPage() {
         <section className="mt-20">
           <Rule className="mb-12" />
           <h2 className="h2 mb-8">More {categoryLabel(product.category).toLowerCase()}</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

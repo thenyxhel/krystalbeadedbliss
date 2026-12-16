@@ -68,7 +68,7 @@ export default function PaymentPanel({ amount, receipt, onReceipt, onError }) {
           }}
         >
           <Icon name={receipt ? 'check' : 'upload'} size={22} className={receipt ? 'text-accent' : 'text-ink-3'} />
-          <span className="text-sm font-medium text-ink">{receipt ? receipt.name : 'Choose a file or take a photo'}</span>
+          <span className="text-sm font-medium text-ink break-all">{receipt ? receipt.name : 'Choose a file or take a photo'}</span>
           <span className="help m-0">JPG, PNG, WebP or PDF · up to 5MB</span>
           <input
             type="file"

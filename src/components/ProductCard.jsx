@@ -69,7 +69,7 @@ export default function ProductCard({ product, priority = false }) {
           {product.style && hasStyle(product.category) && <span style={{ color: 'var(--accent)' }}> · {styleLabel(product.style)}</span>}
         </p>
 
-        <h3 className="h3 mt-1.5">
+        <h3 className="h3 card-title mt-1.5">
           <Link to={href} className="no-underline text-ink hover:text-accent transition-colors">
             {product.name}
             {/* Everything a screen reader needs, without cluttering the design. */}
@@ -89,9 +89,14 @@ export default function ProductCard({ product, priority = false }) {
           </p>
         )}
 
-        <div className="mt-auto pt-3 flex items-end justify-between gap-3">
-          <div>
-            <p className="numeric font-display text-lg flex items-baseline gap-2" style={{ fontWeight: 500 }}>
+        {/* On a phone the card is ~150px wide: the price, the old price and
+            the button used to share one row and spill past the card. They
+            stack there, and the button runs the full width of the card,
+            which is also an easier target for a thumb. From 640px up they
+            sit side by side again. */}
+        <div className="mt-auto pt-3 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+          <div className="min-w-0">
+            <p className="numeric font-display text-lg flex flex-wrap items-baseline gap-x-2 gap-y-0" style={{ fontWeight: 500 }}>
               <span className={onSale ? 'price-now' : undefined} style={onSale ? undefined : { color: 'var(--gold)' }}>
                 {fmt(now)}
               </span>
@@ -108,7 +113,7 @@ export default function ProductCard({ product, priority = false }) {
             type="button"
             onClick={handleAdd}
             disabled={soldOut}
-            className={`btn btn-sm ${justAdded ? 'btn-outline' : 'btn-primary'}`}
+            className={`btn btn-sm flex-shrink-0 ${justAdded ? 'btn-outline' : 'btn-primary'}`}
             aria-label={soldOut ? `${product.name} is sold out` : `Add ${product.name} to cart`}
           >
             {soldOut ? (

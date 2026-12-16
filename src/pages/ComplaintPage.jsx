@@ -69,7 +69,7 @@ export default function ComplaintPage() {
           Sorry for the trouble. We read these ourselves and will get back to you within
           24–48 hours on the email you gave us.
         </p>
-        <div className="flex gap-2 justify-center mt-8">
+        <div className="flex flex-wrap gap-2 justify-center mt-8">
           <Link to="/shop" className="btn btn-outline no-underline">
             Back to the shop
           </Link>

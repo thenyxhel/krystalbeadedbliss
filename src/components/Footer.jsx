@@ -35,9 +35,10 @@ export default function Footer() {
         <p className="text-sm text-ink-3 mt-2">Sweets and celebration things, by the same hands.</p>
       </div>
 
-      <div className="page py-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="lg:col-span-1">
+      <div className="page py-12 sm:py-14">
+        {/* Phones: Shop and Help sit side by side instead of one long column. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+          <div className="col-span-2 lg:col-span-1">
             <Mark size={30} />
             <p className="font-display text-ink mt-3" style={{ fontSize: '1.0625rem', fontWeight: 500 }}>
               {CONFIG.name}
@@ -77,7 +78,7 @@ export default function Footer() {
             </ul>
           </nav>
 
-          <div>
+          <div className="col-span-2 lg:col-span-1">
             <p className="eyebrow mb-4">Talk to us</p>
             <div className="flex flex-col gap-3 items-start">
               {wa && (
@@ -105,9 +106,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <hr className="hairline mt-12 mb-6" />
+        <hr className="hairline mt-10 sm:mt-12 mb-6" />
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-3 text-center">
           <p className="meta">
             © {year} {CONFIG.name}
           </p>

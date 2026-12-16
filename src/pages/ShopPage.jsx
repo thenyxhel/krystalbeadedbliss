@@ -182,8 +182,8 @@ export default function ShopPage() {
           </label>
           <select
             id="shop-sort"
-            className="field"
-            style={{ width: 'auto', minWidth: 170 }}
+            className="field sm:w-auto"
+            style={{ minWidth: 170 }}
             value={sortKey}
             onChange={(e) => setParam('sort', e.target.value, 'newest')}
           >
@@ -199,8 +199,8 @@ export default function ShopPage() {
       {/* Two filter rows, because the catalogue has two independent axes.
           "Beaded bracelets" is a different question from "all keychains",
           and a single merged row would force shoppers to pick only one. */}
-      <div className="flex flex-col gap-3 mb-10">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by category">
+      <div className="flex flex-col gap-3 mb-8 sm:mb-10">
+        <div className="scroll-strip items-center gap-2" role="group" aria-label="Filter by category">
           <span className="eyebrow mr-1" style={{ minWidth: 56 }}>
             Type
           </span>
@@ -227,7 +227,7 @@ export default function ShopPage() {
         </div>
 
         {hasStyle(category) && (
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by style">
+        <div className="scroll-strip items-center gap-2" role="group" aria-label="Filter by style">
           <span className="eyebrow mr-1" style={{ minWidth: 56 }}>
             Made of
           </span>
@@ -268,7 +268,7 @@ export default function ShopPage() {
           </button>
         </div>
       ) : state === 'loading' ? (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i}>
               <div className="skeleton" style={{ aspectRatio: '4 / 5' }} />
@@ -288,7 +288,7 @@ export default function ShopPage() {
               ? 'Try a shorter word, or browse everything.'
               : 'New pieces are added regularly — or design one yourself.'}
           </p>
-          <div className="flex gap-2 justify-center mt-6">
+          <div className="flex flex-wrap gap-2 justify-center mt-6">
             {(queryParam || category !== 'all' || style !== 'all') && (
               <button type="button" className="btn btn-outline btn-sm" onClick={() => { setSearchInput(''); setParams({}) }}>
                 Clear filters
@@ -301,7 +301,7 @@ export default function ShopPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10">
             {products.map((p, i) => (
               <ProductCard key={p.id} product={p} priority={i < 4} />
             ))}

@@ -256,9 +256,13 @@ const PATHS = {
   ),
 }
 
-export default function Icon({ name, size = 20, title, className = '', ...rest }) {
+export default function Icon({ name, size = 20, title, className = '', style, ...rest }) {
   const path = PATHS[name]
   if (!path) return null
+
+  // flexShrink is merged with any style passed in, not replaced by it. An icon
+  // given its own style (a nudge, an opacity) used to lose it and get squashed
+  // beside a long line of text on a narrow screen.
 
   return (
     <svg
@@ -270,8 +274,8 @@ export default function Icon({ name, size = 20, title, className = '', ...rest }
       aria-hidden={title ? undefined : true}
       aria-label={title}
       focusable="false"
-      style={{ flexShrink: 0 }}
       {...rest}
+      style={{ flexShrink: 0, ...style }}
     >
       {title ? <title>{title}</title> : null}
       {path}

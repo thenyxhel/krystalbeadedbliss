@@ -71,7 +71,7 @@ export default function ProtectedRoute({ children }) {
           <p className="text-sm text-ink-2 mb-5">
             You are signed in, but your user is not on the admin allow-list.
           </p>
-          <div className="flex gap-2 justify-center">
+          <div className="flex flex-wrap gap-2 justify-center">
             <button
               type="button"
               className="btn btn-outline btn-sm"

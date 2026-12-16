@@ -489,6 +489,9 @@ html {
 
 body {
   margin: 0;
+  /* Safety net for phones: nothing should ever make the page slide sideways
+     under a thumb. `clip`, not `hidden`, so the sticky header keeps working. */
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
@@ -593,6 +596,12 @@ button { font: inherit; color: inherit; }
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: -0.015em;
+  }
+
+  /* Product names on the two-up phone grid: a touch smaller, so a long
+     name takes two or three lines rather than four. */
+  @media (max-width: 639px) {
+    .card-title { font-size: 1.0625rem; }
   }
 
   .eyebrow {
@@ -722,6 +731,13 @@ button { font: inherit; color: inherit; }
     background-position: right 1rem center, right 0.6875rem center;
     background-size: 5px 5px, 5px 5px;
     background-repeat: no-repeat;
+  }
+
+  /* iPhone Safari zooms the whole page in when you tap a field whose text is
+     smaller than 16px, and does not zoom back out. Every form on the shop
+     did this. 16px on phones stops it; larger screens keep 15px. */
+  @media (max-width: 639px) {
+    .field { font-size: 1rem; }
   }
 
   .help { font-size: 0.75rem; color: var(--ink-3); margin-top: 0.375rem; }
@@ -864,6 +880,59 @@ button { font: inherit; color: inherit; }
   .nav-link:hover::after,
   .nav-link.active::after { transform: scaleX(1); }
   .nav-link.active { color: var(--ink); }
+
+  /* ═══ HEADER ON SMALL PHONES ══════════════════════════════════════════
+     The wordmark, its tagline and three buttons needed about 330px in a
+     320px row on a 360px phone, so they collided. Below 390px the mark and
+     name shrink a little; below 350px the tagline steps aside. */
+
+  .brand-name { font-size: 1.0625rem; }
+
+  .nav-icon-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  @media (max-width: 389px) {
+    .brand { gap: 0.5rem; }
+    .brand > svg { width: 26px; height: 26px; }
+    .brand-name { font-size: 0.96875rem; }
+    .brand-tagline { letter-spacing: 0.1em !important; font-size: 0.5625rem !important; }
+  }
+
+  @media (max-width: 349px) {
+    .brand-tagline { display: none; }
+  }
+
+  /* ═══ SWIPEABLE ROW ═══════════════════════════════════════════════════
+     On phones a row of chips scrolls sideways in one line instead of
+     wrapping into a wall of five or six rows. It bleeds to the screen edge
+     so it is obvious there is more to swipe to. From 640px up it wraps as
+     before. */
+
+  .scroll-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    padding-block: 2px;
+  }
+  .scroll-strip::-webkit-scrollbar { display: none; }
+  .scroll-strip > * { flex-shrink: 0; }
+
+  @media (min-width: 640px) {
+    .scroll-strip {
+      flex-wrap: wrap;
+      overflow-x: visible;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
 
   /* ═══ SKELETON ════════════════════════════════════════════════════════ */
 

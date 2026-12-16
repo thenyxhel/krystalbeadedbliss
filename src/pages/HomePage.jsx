@@ -188,9 +188,9 @@ export default function HomePage() {
           in both themes. */}
       <section className="band no-print" aria-label="What to expect">
         <div className="page py-7">
-          <ul className="list-none p-0 m-0 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6">
+          <ul className="list-none p-0 m-0 grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-5 sm:gap-y-6">
             {ASSURANCES.map((a) => (
-              <li key={a.title} className="flex items-start gap-3">
+              <li key={a.title} className="flex items-start gap-2.5 sm:gap-3 min-w-0">
                 <Icon name={a.icon} size={22} style={{ marginTop: 2, opacity: 0.85 }} />
                 <span>
                   <span className="block text-sm font-semibold">{a.title}</span>
@@ -208,13 +208,13 @@ export default function HomePage() {
           Illustrated with a real piece from each category, pulled live. A
           drawn icon is the fallback when a category has no photo yet, so an
           empty shop degrades to something deliberate rather than to a gap. */}
-      <section className="page py-16">
+      <section className="page py-12 sm:py-16">
         <Section>
           <p className="eyebrow mb-2">Browse</p>
-          <h2 className="h1 mb-9">What are you after?</h2>
+          <h2 className="h1 mb-7 sm:mb-9">What are you after?</h2>
         </Section>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {/* Watches stay in the shop and filters; only this front-page grid omits them. */}
           {CONFIG.categories.filter((c) => c.key !== 'watch').map((c) => {
             const cover = covers[c.key]
@@ -241,7 +241,7 @@ export default function HomePage() {
                       have never seen, so it gets its own gradient rather than
                       relying on the image being conveniently dark. */}
                   <span
-                    className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4"
+                    className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4"
                     style={{
                       background: 'linear-gradient(to top, rgba(8,6,4,0.82), rgba(8,6,4,0))',
                       paddingTop: '2.5rem',
@@ -266,9 +266,9 @@ export default function HomePage() {
 
       {/* ═══ FEATURED ═══════════════════════════════════════════════════════ */}
       {state !== 'error' && (
-        <section className="page py-16">
+        <section className="page py-12 sm:py-16">
           <Section>
-            <div className="flex items-end justify-between gap-6 mb-9">
+            <div className="flex items-end justify-between gap-6 mb-7 sm:mb-9">
               <div>
                 <p className="eyebrow mb-2">Ready to wear</p>
                 <h2 className="h1">Featured pieces</h2>
@@ -281,7 +281,7 @@ export default function HomePage() {
           </Section>
 
           {state === 'loading' ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10">
               {Array.from({ length: 3 }).map((_, i) => (
                 <div key={i}>
                   <div className="skeleton" style={{ aspectRatio: '4 / 5' }} />
@@ -300,7 +300,7 @@ export default function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-6 gap-y-8 sm:gap-y-10">
               {featured.slice(0, 3).map((p, i) => (
                 <ProductCard key={p.id} product={p} priority={i < 2} />
               ))}
@@ -336,7 +336,7 @@ export default function HomePage() {
 
       {/* ═══ CUSTOM CTA ═════════════════════════════════════════════════════ */}
       <section style={{ background: 'var(--ink)', color: 'var(--bg)' }}>
-        <div className="page py-20 text-center">
+        <div className="page py-16 sm:py-20 text-center">
           <p className="eyebrow" style={{ color: 'var(--gold)' }}>
             One of one
           </p>

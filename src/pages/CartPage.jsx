@@ -18,7 +18,7 @@ export default function CartPage() {
         <Mark size={44} className="mx-auto opacity-60" />
         <h1 className="h1 mt-6">Your cart is empty.</h1>
         <p className="text-ink-2 mt-3">Nothing in here yet — the collection is a good place to start.</p>
-        <div className="flex gap-2 justify-center mt-7">
+        <div className="flex flex-wrap gap-2 justify-center mt-7">
           <Link to="/shop" className="btn btn-primary no-underline">
             Browse the collection
           </Link>
@@ -83,7 +83,7 @@ export default function CartPage() {
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
-                      style={{ borderRadius: 0, padding: '0.375rem 0.625rem' }}
+                      style={{ borderRadius: 0, padding: 0, width: 40, height: 40 }}
                       onClick={() => updateQty(item.id, item.qty - 1)}
                       aria-label={`Decrease quantity of ${item.name}`}
                     >
@@ -93,7 +93,7 @@ export default function CartPage() {
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
-                      style={{ borderRadius: 0, padding: '0.375rem 0.625rem' }}
+                      style={{ borderRadius: 0, padding: 0, width: 40, height: 40 }}
                       onClick={() => updateQty(item.id, item.qty + 1)}
                       disabled={item.qty >= Math.min(20, item.stock)}
                       aria-label={`Increase quantity of ${item.name}`}

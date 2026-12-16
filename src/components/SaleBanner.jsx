@@ -24,12 +24,12 @@ export default function SaleBanner() {
 
   return (
     <div className="band no-print">
-      <div className="page flex flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2.5 text-center">
-        <p className="text-sm font-semibold">{headline}</p>
-        {subhead && <p className="band-muted text-sm">{subhead}</p>}
+      <div className="page flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 py-2 sm:py-2.5 text-center leading-snug">
+        <p className="text-[0.8125rem] sm:text-sm font-semibold">{headline}</p>
+        {subhead && <p className="band-muted text-[0.8125rem] sm:text-sm">{subhead}</p>}
         <Link
           to="/shop"
-          className="text-sm font-semibold no-underline inline-flex items-center gap-1"
+          className="text-[0.8125rem] sm:text-sm font-semibold no-underline inline-flex items-center gap-1"
           style={{ color: 'inherit', textDecoration: 'underline', textUnderlineOffset: 3 }}
         >
           Shop it

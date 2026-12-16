@@ -18,6 +18,11 @@ export default function Navbar() {
   const { pathname } = useLocation()
   const menuButtonRef = useRef(null)
   const panelRef = useRef(null)
+  const headerRef = useRef(null)
+  // Where the header's bottom edge sits on screen when the menu opens. The
+  // panel starts there rather than at a fixed 68px, because a sale banner
+  // above the header pushes it down and the first link used to hide under it.
+  const [panelTop, setPanelTop] = useState(68)
 
   // Close on navigation.
   useEffect(() => setMenuOpen(false), [pathname])
@@ -48,6 +53,7 @@ export default function Navbar() {
   return (
     <>
       <header
+        ref={headerRef}
         className="sticky top-0 z-50 no-print"
         style={{
           background: 'var(--bg)',
@@ -65,12 +71,11 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 sm:gap-1.5 flex-shrink-0">
             <button
               type="button"
               onClick={toggle}
-              className="btn btn-ghost btn-sm"
-              style={{ padding: '0.5rem' }}
+              className="btn btn-ghost btn-sm nav-icon-btn"
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             >
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
@@ -78,8 +83,8 @@ export default function Navbar() {
 
             <Link
               to="/cart"
-              className="btn btn-ghost btn-sm no-underline"
-              style={{ padding: '0.5rem 0.625rem' }}
+              className="btn btn-ghost btn-sm nav-icon-btn no-underline"
+              style={count > 0 ? { width: 'auto', paddingInline: '0.625rem' } : undefined}
               aria-label={count > 0 ? `Cart, ${count} item${count === 1 ? '' : 's'}` : 'Cart, empty'}
             >
               <Icon name="cart" size={18} />
@@ -106,9 +111,13 @@ export default function Navbar() {
             <button
               ref={menuButtonRef}
               type="button"
-              className="btn btn-ghost btn-sm md:hidden"
-              style={{ padding: '0.5rem' }}
-              onClick={() => setMenuOpen((o) => !o)}
+              className="btn btn-ghost btn-sm nav-icon-btn md:hidden"
+              onClick={() => {
+                if (!menuOpen) {
+                  setPanelTop(Math.max(0, Math.round(headerRef.current?.getBoundingClientRect().bottom ?? 68)))
+                }
+                setMenuOpen((o) => !o)
+              }}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -126,18 +135,19 @@ export default function Navbar() {
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className="md:hidden fixed inset-0 z-40 animate-fade flex flex-col"
-          style={{ background: 'var(--bg)', paddingTop: 68 }}
+          className="md:hidden fixed inset-x-0 bottom-0 z-40 animate-fade flex flex-col overflow-y-auto"
+          style={{ background: 'var(--bg)', top: panelTop }}
         >
-          <nav className="page flex flex-col py-6" aria-label="Mobile">
+          <nav className="page w-full flex flex-col py-4" aria-label="Mobile">
             {LINKS.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
-                className="h2 no-underline py-4"
+                className="h2 no-underline py-4 flex items-center justify-between"
                 style={{ borderBottom: '1px solid var(--line)', color: 'var(--ink)' }}
               >
                 {l.label}
+                <Icon name="arrowRight" size={20} className="text-ink-3" />
               </NavLink>
             ))}
             <Link to="/cart" className="h2 no-underline py-4" style={{ color: 'var(--ink)' }}>

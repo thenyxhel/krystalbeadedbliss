@@ -88,15 +88,15 @@ export default function Brand({ compact = false, size = 30 }) {
   return (
     <Link
       to="/"
-      className="inline-flex items-center gap-3 no-underline"
+      className="brand inline-flex items-center gap-2.5 sm:gap-3 no-underline min-w-0"
       aria-label={`${CONFIG.name} — home`}
     >
       <Mark size={size} />
-      <span className="flex flex-col leading-none">
+      <span className="flex flex-col leading-none min-w-0">
         <span
-          className="font-display text-ink"
+          className={`font-display text-ink whitespace-nowrap ${compact ? '' : 'brand-name'}`}
           style={{
-            fontSize: compact ? '0.9375rem' : '1.0625rem',
+            fontSize: compact ? '0.9375rem' : undefined,
             fontWeight: 700,
             letterSpacing: '-0.02em',
           }}
@@ -105,7 +105,7 @@ export default function Brand({ compact = false, size = 30 }) {
         </span>
         {!compact && (
           <span
-            className="mt-1"
+            className="brand-tagline mt-1 whitespace-nowrap"
             style={{
               fontSize: '0.625rem',
               fontWeight: 700,
