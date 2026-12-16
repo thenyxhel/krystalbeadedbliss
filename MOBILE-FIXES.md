@@ -20,7 +20,7 @@ affects a layout that was already breaking.
 | 9 | **Footer was one long column.** Brand, Shop, Help and Talk to us stacked one under another. | On phones Shop and Help sit side by side; the brand block and Talk to us span the full width. The copyright lines are centred. | `src/components/Footer.jsx` |
 | 10 | **Long receipt file names overflowed** the payment upload box at checkout. | The name now breaks onto the next line. | `src/components/PaymentPanel.jsx` |
 | 11 | **Icons could get squashed.** Any icon given its own style (the home page reassurance list does this) lost its "do not shrink" setting, so next to long text on a narrow screen it could shrink to a sliver. | The icon's own style is now merged with that setting instead of replacing it. | `src/components/Icon.jsx` |
-| 12 | **Sale banner took three lines** at the top of every page on phones. | Slightly smaller text and padding on phones only, so it usually fits in two. | `src/components/SaleBanner.jsx` |
+| 12 | **Sale banner was tall** at the top of every page on phones. | Slightly smaller text and tighter padding on phones only. The current Christmas wording still takes about four short lines at 360px; a shorter subhead in the admin sale settings would trim it further. | `src/components/SaleBanner.jsx` |
 | 13 | **Safety net.** Any element that is ever a few pixels too wide made the whole page slide sideways under a thumb. | `overflow-x: clip` on the page body. `clip` rather than `hidden`, so the sticky header still sticks. | `src/index.css` |
 
 ## Checked and left alone
